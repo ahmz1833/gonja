@@ -1,0 +1,50 @@
+name: gonja-qa
+services:
+  minio:
+    image: localhost/gonja-minio:7aac2a2
+    build:
+      context: infra
+      dockerfile: Minio.Dockerfile
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: gonja-local
+      MINIO_ROOT_PASSWORD: gonja-local-secret
+      MINIO_API_CORS_ALLOW_ORIGIN: http://127.0.0.1:4310,http://127.0.0.1:4311,http://localhost:4310,http://localhost:4311
+    ports:
+      - "127.0.0.1:19000:9000"
+      - "127.0.0.1:19001:9001"
+    volumes:
+      - objects:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  seed:
+    image: localhost/gonja-seed:dev
+    build:
+      context: .
+      dockerfile: infra/Seed.Dockerfile
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      GONJA_SEED_ENDPOINT: http://minio:9000
+  postgres:
+    image: docker.io/library/postgres:17-alpine
+    environment:
+      POSTGRES_USER: gonja
+      POSTGRES_PASSWORD: gonja-test
+      POSTGRES_DB: gonja
+    ports:
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gonja"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+volumes:
+  objects:
+  database:
