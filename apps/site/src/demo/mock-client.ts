@@ -2,7 +2,6 @@ import {
   GonjaError,
   permissions,
   type Action,
-  type Asset,
   type AuditEvent,
   type Details,
   type Fields,
@@ -24,11 +23,11 @@ import {
   type Locale,
   type PickerOptions,
   type ResolveOptions,
+  type SelectedAsset,
   type UploadOptions,
 } from '@gonja/ui'
 
-/** The v0.1.0 picker result: an asset with a resolved MIME type. */
-export type SelectedAsset = Asset & { mimeType: string }
+export type { SelectedAsset }
 
 interface StoredObject {
   key: string
@@ -613,10 +612,23 @@ export function createMockClient(config: MockClientOptions): MockGonjaClient {
     }
   }
 
+  const listeners = new Set<(locale: Locale) => void>()
+
   const client: MockGonjaClient = {
     options,
     get locale() {
       return options.locale ?? 'en'
+    },
+    setLocale(next: Locale) {
+      if ((options.locale ?? 'en') === next) return
+      options.locale = next
+      for (const listener of [...listeners]) listener(next)
+    },
+    onLocaleChange(listener: (locale: Locale) => void) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
     },
     request,
     async upload(file: File, onProgress?: (percent: number) => void, settings: UploadOptions = {}) {
@@ -685,6 +697,7 @@ export function createMockClient(config: MockClientOptions): MockGonjaClient {
       return blobUrl(bucketFor(target), objectFor(target))
     },
     dispose() {
+      listeners.clear()
       for (const url of urls.values()) URL.revokeObjectURL(url)
       urls.clear()
     },

@@ -59,9 +59,7 @@ function mount() {
   dispose?.()
   host.dataset.state = 'loading'
   host.replaceChildren()
-  // TODO: once client.setLocale lands in @gonja/ui, switch locales live instead of remounting.
-  client.options.locale = locale
-  dispose = mountExplorer(host, client, { locale })
+  dispose = mountExplorer(host, client)
   host.dataset.state = 'ready'
   host.dataset.locale = locale
 }
@@ -97,7 +95,8 @@ const selectLocale = radios('data-locale', (value) => {
   if (locale === 'fa') url.searchParams.set('lang', 'fa')
   else url.searchParams.delete('lang')
   history.replaceState(null, '', url)
-  mount()
+  client?.setLocale(locale)
+  host.dataset.locale = locale
 })
 radios('data-demo-theme', (value) => {
   stage.dataset.theme = value
@@ -107,7 +106,7 @@ radios('data-width', (value) => {
 })
 
 document.getElementById('open-picker')!.addEventListener('click', async () => {
-  const picked = await client.openPicker({ multiple: true, locale })
+  const picked = await client.openPicker({ multiple: true })
   if (!picked) {
     show('openPicker() → null', 'The picker was dismissed.', 'muted')
     return
