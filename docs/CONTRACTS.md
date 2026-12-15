@@ -1,6 +1,6 @@
 # Gonja contracts
 
-The public API is defined by [storage and handler types](packages/core/src/contracts.ts) and [browser types](packages/ui/src/contracts.ts). The [embedding guide](docs/embedding.md) shows how to compose the layers.
+The public API is defined by [storage and handler types](../packages/core/src/contracts.ts) and [browser types](../packages/ui/src/contracts.ts). The [embedding guide](./embedding.md) shows how to compose the layers.
 
 ## Boundaries
 
