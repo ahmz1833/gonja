@@ -146,6 +146,9 @@ importers:
       react:
         specifier: '>=18'
         version: 19.3.1
+      react-dom:
+        specifier: '>=18'
+        version: 19.3.1(react@19.3.1)
 
   packages/server:
     dependencies:

@@ -1,21 +1,52 @@
 {
   "name": "@gonja/ui",
   "version": "0.1.0",
+  "description": "Isolated bilingual asset explorer, picker and imperative browser client",
+  "license": "GPL-3.0-only",
+  "author": "Gonja contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ahmz1833/gonja.git",
+    "directory": "packages/ui"
+  },
+  "homepage": "https://ahmz1833.github.io/gonja/",
+  "bugs": {
+    "url": "https://github.com/ahmz1833/gonja/issues"
+  },
+  "keywords": [
+    "s3",
+    "asset-manager",
+    "minio",
+    "file-picker",
+    "persian",
+    "rtl"
+  ],
   "type": "module",
-  "files": [
-    "dist",
-    "src"
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "sideEffects": [
+    "**/*.css"
   ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./payload.css": "./src/payload.css",
+    "./payload.css": "./dist/payload.css",
     "./client": {
       "types": "./dist/client.d.ts",
       "import": "./dist/client.js"
-    }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && node build-worker.mjs"
@@ -25,9 +56,5 @@
     "lucide-preact": "^1.92.0",
     "pdfjs-dist": "6.5.438",
     "preact": "^10.28.0"
-  },
-  "description": "Isolated bilingual asset explorer, picker and imperative browser client",
-  "publishConfig": {
-    "access": "public"
   }
 }

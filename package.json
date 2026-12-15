@@ -1,14 +1,33 @@
 {
   "name": "gonja",
   "private": true,
-  "type": "module",
-  "packageManager": "pnpm@10.34.10",
-  "engines": {
-    "node": ">=24"
+  "license": "GPL-3.0-only",
+  "author": "Gonja contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ahmz1833/gonja.git",
+    "directory": "."
   },
+  "homepage": "https://ahmz1833.github.io/gonja/",
+  "bugs": {
+    "url": "https://github.com/ahmz1833/gonja/issues"
+  },
+  "keywords": [
+    "s3",
+    "asset-manager",
+    "minio",
+    "file-manager",
+    "react",
+    "rtl"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "packageManager": "pnpm@10.34.10",
   "scripts": {
-    "build": "pnpm -r run build && node scripts/build-apps.mjs",
-    "build:packages": "pnpm -r run build",
+    "build": "pnpm build:packages && node scripts/build-apps.mjs",
+    "build:packages": "node scripts/clean-packages.mjs && pnpm -r --filter './packages/*' run build && node scripts/package-notices.mjs",
     "check": "tsc --noEmit -p tsconfig.check.json",
     "test": "vitest run --config vitest.config.ts",
     "test:integration": "vitest run --config vitest.integration.ts",
@@ -20,7 +39,13 @@
     "standalone": "tsx apps/standalone/src/server.ts",
     "start": "node apps/standalone/dist/server.js",
     "test:all": "pnpm build && pnpm check && pnpm test && pnpm test:integration && pnpm test:e2e",
-    "test:packages": "node scripts/test-packages.mjs"
+    "test:packages": "node scripts/test-packages.mjs",
+    "lint": "prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm check",
+    "release:plan": "node scripts/release.mjs",
+    "release:test": "node --test scripts/*.test.mjs",
+    "release": "gh workflow run release.yml --ref main"
   },
   "dependencies": {
     "@gonja/core": "workspace:*",

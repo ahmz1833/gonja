@@ -1,0 +1,15 @@
+Gonja
+Copyright (c) 2026 Gonja contributors
+SPDX-License-Identifier: GPL-3.0-only
+
+Gonja is distributed under version 3 of the GNU General Public License.
+See LICENSE for the full terms.
+
+The UI package bundles the PDF.js worker from Mozilla's pdfjs-dist under
+the Apache License, Version 2.0. See dist/pdfjs-LICENSE.
+
+The standalone app and workbench include PDF.js and two font families
+under the SIL Open Font License, Version 1.1.
+Inter, Copyright 2016 The Inter Project Authors.
+Vazirmatn, Copyright 2015 The Vazirmatn Project Authors.
+See pdfjs-LICENSE, inter-LICENSE and vazirmatn-LICENSE in each app build.

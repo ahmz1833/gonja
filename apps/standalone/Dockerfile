@@ -9,10 +9,10 @@ COPY packages/react/package.json packages/react/
 COPY apps/standalone/package.json apps/standalone/
 COPY apps/workbench/package.json apps/workbench/
 RUN pnpm install --frozen-lockfile
-COPY tsconfig.json ./
+COPY tsconfig.json LICENSE NOTICE ./
 COPY packages packages
 COPY apps apps
-COPY scripts/build-apps.mjs scripts/
+COPY scripts/build-apps.mjs scripts/clean-packages.mjs scripts/package-notices.mjs scripts/
 RUN pnpm build && pnpm --filter @gonja/standalone deploy --legacy --prod /out
 
 FROM docker.io/library/node:24-alpine
