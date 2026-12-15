@@ -1,6 +1,6 @@
 {
   "name": "@gonja/react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React bindings for the Gonja explorer and asset picker",
   "license": "GPL-3.0-only",
   "author": "Gonja contributors",

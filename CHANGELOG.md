@@ -2,11 +2,25 @@
 
 ## Unreleased
 
+## [v0.1.1](https://github.com/ahmz1833/gonja/releases/tag/v0.1.1) — 2026-12-15
+
 - Show an empty checkbox when nothing is selected. The picker now tracks partial and full selection in the current folder and preserves choices in other folders.
 - Clear the previous folder’s files and details immediately on navigation. Search and refresh now remove hidden items from explorer selections.
 - Keep every matching upload selected in the multi-file picker when several uploads finish together.
 - Keep loaded files visible and offer a manual retry if infinite scroll fails to fetch the next page.
 - Handle unfamiliar file extensions such as `.constructor` and `.__proto__` without crashing the explorer.
+
+<details>
+<summary>Commit history</summary>
+
+### Fixes
+
+- clear stale explorer actions and preserve concurrent picker uploads ([7b6a87c](https://github.com/ahmz1833/gonja/commit/7b6a87c85a267747d5be752dd17a5db2aaedcb11))
+- reflect visible selection in list and picker checkboxes ([28ab415](https://github.com/ahmz1833/gonja/commit/28ab415103c46378369c2ce60401ef3f2bdc5d98))
+
+[Full comparison](https://github.com/ahmz1833/gonja/compare/v0.1.0...v0.1.1)
+
+</details>
 
 ## [v0.1.0](https://github.com/ahmz1833/gonja/releases/tag/v0.1.0) — 2026-12-15
 
