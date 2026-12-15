@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Asset } from '@gonja/core/contracts'
-import { createClient } from '../src/client.js'
-import { describeAssets, selectedAsset } from '../src/selected.js'
-import type { GonjaClient } from '../src/contracts.js'
+import { createClient } from '@gonja/ui/client'
+import { describeAssets, selectedAsset } from '../dist/selected.js'
+import type { GonjaClient } from '@gonja/ui'
 
 const base: Asset = {
   profileId: 'local',
