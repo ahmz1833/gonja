@@ -49,38 +49,59 @@ export function verifyArchives(version, directory) {
   })
 }
 
+async function distribution({ name, version, integrity }, request) {
+  const response = await request(registry + name.replace('/', '%2f'), {
+    cache: 'no-cache',
+    signal: AbortSignal.timeout(30000),
+  })
+  if (response.status === 404) return null
+  if (!response.ok) throw Error(`npm lookup for ${name} failed with HTTP ${response.status}`)
+  const metadata = await response.json()
+  if (metadata.name !== name || !metadata.versions) throw Error(`Invalid registry metadata for ${name}`)
+  const published = metadata.versions[version]
+  if (!published) return null
+  if (published.dist?.integrity !== integrity) throw Error(`Integrity conflict for ${name}@${version}`)
+  return published.dist
+}
+
 export async function pendingArchives(archives, request = fetch) {
   const pending = []
-  // Check the whole release before writing anything. npm versions are immutable.
+  // An existing version is immutable even while its tarball is unavailable.
   for (const archive of archives) {
-    const { name, version, integrity } = archive
-    const response = await request(registry + name.replace('/', '%2f'), {
-      cache: 'no-cache',
-      signal: AbortSignal.timeout(30000),
-    })
-    if (response.status === 404) {
-      pending.push(archive)
-      continue
-    }
-    if (!response.ok) throw Error(`npm lookup for ${name} failed with HTTP ${response.status}`)
-    const metadata = await response.json()
-    if (metadata.name !== name || !metadata.versions)
-      throw Error(`Invalid registry metadata for ${name}`)
-    const published = metadata.versions[version]
-    if (!published) pending.push(archive)
-    else if (published.dist?.integrity !== integrity)
-      throw Error(`Integrity conflict for ${name}@${version}`)
-    else console.log(`Already published and verified ${name}@${version}`)
+    if (!(await distribution(archive, request))) pending.push(archive)
+    else console.log(`Already published ${archive.name}@${archive.version} with matching integrity`)
   }
   return pending
 }
 
+async function verifyDownload(archive, request) {
+  const dist = await distribution(archive, request)
+  if (!dist) return false
+  const { name, version, integrity } = archive
+  if (!URL.canParse(dist.tarball) || new URL(dist.tarball).origin !== new URL(registry).origin)
+    throw Error(`Invalid npm tarball URL for ${name}@${version}`)
+  const response = await request(dist.tarball, {
+    redirect: 'error',
+    signal: AbortSignal.timeout(30000),
+  })
+  if (response.status === 404) return false
+  if (!response.ok) throw Error(`npm download for ${name} failed with HTTP ${response.status}`)
+  const bytes = new Uint8Array(await response.arrayBuffer())
+  if (`sha512-${digest('sha512', bytes, 'base64')}` !== integrity)
+    throw Error(`Download integrity conflict for ${name}@${version}`)
+  console.log(`Verified public download of ${name}@${version}`)
+  return true
+}
+
 export async function confirmPublication(archives, request = fetch, pause = wait) {
-  // New versions can take several minutes to reach the public registry.
   let missing = archives
-  for (let attempt = 0; missing.length && attempt < 21; attempt++) {
+  for (let attempt = 0; missing.length && attempt < 31; attempt++) {
     if (attempt) await pause(30000)
-    missing = await pendingArchives(missing, request)
+    const retry = []
+    for (const archive of missing) {
+      if (!(await verifyDownload(archive, request))) retry.push(archive)
+    }
+    missing = retry
   }
   if (missing.length) throw Error(`Still unavailable on npm: ${missing.map((a) => a.name).join(', ')}`)
 }
@@ -92,12 +113,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   })
   if (positionals.length !== 2)
     throw Error('Usage: node scripts/publish-npm.mjs VERSION DIRECTORY [--publish]')
-  const pending = await pendingArchives(verifyArchives(...positionals))
+  const archives = verifyArchives(...positionals)
+  const pending = await pendingArchives(archives)
   if (!values.publish) console.log('Dry run. No npm versions will be published.')
   for (const { path } of pending) {
     const args = ['publish', path, '--access=public', '--ignore-scripts', `--registry=${registry}`]
     if (!values.publish) args.push('--dry-run')
     execFileSync('npm', args, { stdio: 'inherit' })
   }
-  if (values.publish) await confirmPublication(pending)
+  await confirmPublication(values.publish ? archives : archives.filter((a) => !pending.includes(a)))
 }

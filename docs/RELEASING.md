@@ -33,7 +33,7 @@ The largest increment wins. Check squash titles, commit bodies and GitHub merge 
 3. Build from the frozen lockfile and pack with pnpm. Verify the compiled files, notices, identity and exact dependency versions. Create four tarballs, a ZIP containing the packages and installation guide, and `SHA256SUMS`.
 4. Push the release commit and annotated tag atomically, upload assets to a draft GitHub release, then mark it public.
 5. Deploy GitHub Pages from the new tag. The site reads its displayed version from the core package and links to the corresponding release.
-6. When enabled, the `npm` job checks the downloaded checksum file against the release job's digest, verifies the tarballs and checks every version against the public registry. It publishes core, server, UI and React in that order with lifecycle scripts disabled. It waits for matching SHA-512 integrity values.
+6. When enabled, the `npm` job checks the downloaded checksum file against the release job's digest, verifies the tarballs and checks every version against the public registry. It publishes core, server, UI and React in that order with lifecycle scripts disabled. It waits up to 15 minutes for registry propagation, downloads every public tarball and checks its SHA-512 digest against the release archive. A retry verifies existing packages without publishing them again.
 7. When enabled, the GHCR job builds the tagged standalone Dockerfile and pushes `ghcr.io/ahmz1833/gonja:X.Y.Z` and `ghcr.io/ahmz1833/gonja:latest` with [provenance and an SBOM](https://docs.docker.com/build/ci/github-actions/attestations/).
 
 ## First release and repository setup

@@ -69,8 +69,9 @@ test('rejects incorrect package identity, access and internal dependency pins', 
 })
 
 const archives = order.map((pkg) => ({ name: `@gonja/${pkg}`, version, integrity: `sha512-${pkg}` }))
-const published = ({ name, integrity }) =>
-  Response.json({ name, versions: { [version]: { dist: { integrity } } } })
+const tarball = 'https://registry.npmjs.org/@gonja/core/-/core-1.2.3.tgz'
+const published = ({ name, integrity }, url = tarball) =>
+  Response.json({ name, versions: { [version]: { dist: { integrity, tarball: url } } } })
 
 test('a retry skips only byte-identical packages and preserves order', async () => {
   const pending = await pendingArchives(archives, (url) => {
@@ -102,17 +103,44 @@ test('a conflict or a failed registry check aborts the entire plan', async () =>
   }
 })
 
-test('waits for public availability without re-publishing and fails if a version stays missing', async () => {
+test('waits for both registry metadata and downloadable bytes without republishing', async (t) => {
+  const [archive] = verifyArchives(version, fixture(t))
   const missing = () => new Response(null, { status: 404 })
-  let attempts = 0
-  await confirmPublication(
-    [archives[0]],
-    () => (++attempts === 1 ? missing() : published(archives[0])),
-    () => {},
-  )
-  assert.equal(attempts, 2)
+  let lookups = 0
+  let downloads = 0
+  const request = (url) => {
+    if (url === tarball) {
+      return ++downloads === 1 ? missing() : new Response(readFileSync(archive.path))
+    }
+    return ++lookups === 1 ? missing() : published(archive)
+  }
+  await confirmPublication([archive], request, () => {})
+  assert.equal(downloads, 2)
   await assert.rejects(
-    confirmPublication([archives[0]], missing, () => {}),
+    confirmPublication([archive], missing, () => {}),
     /Still unavailable on npm/,
+  )
+  const unavailable = (url) => (url === tarball ? missing() : published(archive))
+  assert.deepEqual(await pendingArchives([archive], unavailable), [])
+  await assert.rejects(
+    confirmPublication([archive], unavailable, () => {}),
+    /Still unavailable on npm/,
+  )
+})
+
+test('rejects corrupted tarballs, failed downloads and off-registry URLs', async () => {
+  const archive = archives[0]
+  for (const [response, error] of [
+    [new Response('altered bytes'), /integrity/i],
+    [new Response(null, { status: 403 }), /403/],
+  ]) {
+    await assert.rejects(
+      confirmPublication([archive], (url) => (url === tarball ? response : published(archive))),
+      error,
+    )
+  }
+  await assert.rejects(
+    confirmPublication([archive], () => published(archive, 'https://example.org/other.tgz')),
+    /Invalid npm tarball URL/,
   )
 })
