@@ -7,7 +7,12 @@
 
 **Gonja is an S3 asset manager you can embed in an admin interface or run as a standalone app.** Users browse buckets, upload files and pick assets in English or Persian. Uploads and previews travel directly between the browser and storage. The server authorizes requests, signs URLs and records audit events.
 
-[Visit Gonja](https://ahmz1833.github.io/gonja/) · [Install](./docs/INSTALL.md) · [Host integration](./docs/embedding.md) · [Standalone deployment](./docs/deployment.md) · [Changelog](./CHANGELOG.md)
+[Visit Gonja](https://ahmz1833.github.io/gonja/) · [Try the live demo](https://ahmz1833.github.io/gonja/demo/) · [Install](./docs/INSTALL.md) · [Host integration](./docs/embedding.md) · [Standalone deployment](./docs/deployment.md) · [Changelog](./CHANGELOG.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/media/explorer-rtl-dark.png">
+  <img src="./docs/media/explorer.png" alt="Gonja S3 asset explorer showing buckets, virtual folders, thumbnails and the live file preview inspector.">
+</picture>
 
 ## What you can do
 
@@ -15,6 +20,57 @@
 - **Manage objects.** Upload with progress and cancellation, edit metadata and tags, and move files or folders. Gonja verifies copies before deleting sources. A folder move can partially succeed, so check the per-object failures before retrying.
 - **Share files.** Choose a public URL for an already public object, a short-lived signed URL, or a revocable share with an expiry and download limit. SQLite and PostgreSQL adapters store shares and audit events.
 - **Control access.** Map host sessions to permissions and constrain users to buckets and prefixes. Review a bucket policy diff before applying it.
+
+## Architecture
+
+File bytes move directly between the browser and S3-compatible storage over presigned URLs. The host server stays thin: it checks permissions, signs requests against `presignEndpoint` (for split-horizon Docker and Kubernetes networks), redeems `/s/{token}` shares and records audit events in its own PostgreSQL schema or SQLite file.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/media/architecture-dark.svg">
+  <img src="./docs/media/architecture-light.svg" alt="Gonja architecture: browser UI talks JSON to the host server handler, server talks to PostgreSQL or SQLite and S3-compatible storage, while browser uploads go directly to storage via presigned URLs.">
+</picture>
+
+## In action
+
+### Direct & multipart uploads
+
+Small files upload with a single presigned `PUT`; larger files stream in parallel multipart chunks with live progress, cancellation and orphan-upload cleanup.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="./docs/media/explorer.png">
+  <img src="./docs/media/upload.gif" width="840" alt="Uploading a 48 MB video and SVG directly to S3 with live multipart progress and completion.">
+</picture>
+
+### Revocable share links
+
+Create public, presigned or revocable `/s/{token}` share links with expiry windows and download caps straight from the file inspector.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="./docs/media/explorer.png">
+  <img src="./docs/media/share-link.gif" width="840" alt="Opening the Links tab for Brand guidelines.pdf and creating a revocable share link copied to the clipboard.">
+</picture>
+
+### Bilingual FA/EN, RTL/LTR & container-responsive layout
+
+Switch between English (LTR) and Persian (RTL) in place via `client.setLocale()` without losing the open folder, selection or scroll position. Styles live in Shadow DOM and adapt with CSS Container Queries down to mobile drawers.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="./docs/media/narrow-rtl.png">
+  <img src="./docs/media/locale-switch.gif" width="840" alt="Switching between English and Persian RTL in place and resizing the explorer into a tablet container.">
+</picture>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./docs/media/picker.png" alt="Modal asset picker rendered with the Payload CMS theme bridge and sharp corner radii.">
+      <br><sub><b>Modal picker + host theme bridge.</b> Styled with <code>@gonja/ui/payload.css</code> and <code>--gonja-*</code> tokens.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="./docs/media/narrow-rtl.png" alt="Persian RTL explorer rendered inside a 380px container with a two-column file grid.">
+      <br><sub><b>Narrow RTL container.</b> Container Queries reflow the toolbar and grid inside a 380px panel.</sub>
+    </td>
+  </tr>
+</table>
 
 ## Quick start
 
