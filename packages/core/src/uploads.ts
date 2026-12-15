@@ -57,7 +57,7 @@ export async function signPut(ctx: Context, input: Input<'signPut'>) {
     ContentLength: size,
     IfNoneMatch: headers['If-None-Match'],
   })
-  return { url: await getSignedUrl(ctx.client, command, putOptions), headers }
+  return { url: await getSignedUrl(ctx.presignClient, command, putOptions), headers }
 }
 
 export async function startMultipart(ctx: Context, input: Input<'startMultipart'>) {
@@ -80,7 +80,7 @@ export async function signPart(ctx: Context, input: Input<'signPart'>) {
     ContentLength: integer(input.size, 1, maxPart, 'Part size'),
   })
   return {
-    url: await getSignedUrl(ctx.client, command, { expiresIn: putOptions.expiresIn }),
+    url: await getSignedUrl(ctx.presignClient, command, { expiresIn: putOptions.expiresIn }),
     headers: {},
   }
 }
@@ -180,6 +180,8 @@ export async function signGet(
       download || filename !== undefined ? disposition(name, download) : undefined,
   })
   return {
-    url: await getSignedUrl(ctx.client, command, { expiresIn: integer(ttlSeconds, 1, 604800, 'TTL') }),
+    url: await getSignedUrl(ctx.presignClient, command, {
+      expiresIn: integer(ttlSeconds, 1, 604800, 'TTL'),
+    }),
   }
 }
