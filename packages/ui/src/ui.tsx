@@ -102,7 +102,11 @@ export function Checkbox({
       }}
       onDblClick={(event) => event.stopPropagation()}
     >
-      {mixed ? <Minus size={13} strokeWidth={3} /> : <Check size={13} strokeWidth={3} />}
+      {mixed ? (
+        <Minus size={13} strokeWidth={3} />
+      ) : checked ? (
+        <Check size={13} strokeWidth={3} />
+      ) : null}
     </button>
   )
 }

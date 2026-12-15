@@ -328,7 +328,7 @@ button.crumb:hover { background: var(--c-surface-2); color: var(--c-fg); }
 
 .checkbox {
   display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: min(6px, var(--c-radius-sm)); flex: none;
-  background: var(--c-surface); border: 1.5px solid var(--c-border-strong); color: transparent;
+  background: var(--c-surface); border: 1.5px solid var(--c-border-strong); vertical-align: middle;
   transition: background .1s, border-color .1s, color .1s; box-shadow: 0 1px 2px rgb(15 23 42 / .08);
 }
 .checkbox:hover { border-color: var(--c-accent); }
@@ -374,8 +374,8 @@ button.crumb:hover { background: var(--c-surface-2); color: var(--c-fg); }
   position: sticky; top: 0; z-index: 1; height: 38px; padding: 0 12px; background: var(--c-surface-2); border-bottom: 1px solid var(--c-border);
   font-size: 12px; font-weight: 600; color: var(--c-muted); text-align: start; white-space: nowrap;
 }
-.table th button { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: inherit; }
-.table th button:hover { color: var(--c-fg); }
+.sort-heading { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: inherit; }
+.sort-heading:hover { color: var(--c-fg); }
 .table td { height: 52px; padding: 0 12px; border-bottom: 1px solid var(--c-border); font-size: 13.5px; vertical-align: middle; }
 .table tr:last-child td { border-bottom: 0; }
 .table tbody tr { transition: background .1s; cursor: default; }

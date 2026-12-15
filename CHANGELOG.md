@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show an empty checkbox when nothing is selected. The picker now tracks partial and full selection in the current folder and preserves choices in other folders.
+
 ## [v0.1.0](https://github.com/ahmz1833/gonja/releases/tag/v0.1.0) — 2026-12-15
 
 - Run Gonja as a standalone S3 asset manager or embed the explorer and picker in an existing app with the browser client or React.

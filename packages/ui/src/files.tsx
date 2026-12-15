@@ -379,12 +379,21 @@ export function FilesView({
         : null
   /** Keyboard actions apply to the explicit selection, or to the item open in the inspector. */
   const targetKeys = selectedKeys.length ? selectedKeys : activeKey && !pick ? [activeKey] : []
-  const allSelected = !pick && orderKeys.length > 0 && selectedKeys.length === orderKeys.length
+  const eligibleFiles = pick?.multiple
+    ? visibleFiles.filter((file) => matchesAccept(file, pick.accept))
+    : []
+  const eligibleCount = pick ? eligibleFiles.length : orderKeys.length
+  const selectedCount = pick ? eligibleFiles.filter(isPicked).length : selectedKeys.length
+  const allSelected = eligibleCount > 0 && selectedCount === eligibleCount
+  const partiallySelected = selectedCount > 0 && !allSelected
   const selectAll = () => {
     if (pick) {
       if (!pick.multiple) return
       const next = new Map(pick.picked)
-      for (const file of visibleFiles) if (matchesAccept(file, pick.accept)) next.set(pickId(file), file)
+      for (const file of eligibleFiles) {
+        if (allSelected) next.delete(pickId(file))
+        else next.set(pickId(file), file)
+      }
       pick.setPicked(next)
       return
     }
@@ -792,7 +801,12 @@ export function FilesView({
   }
 
   const sortHeader = (field: SortField, label: string) => (
-    <button type="button" onClick={() => sortBy(field)} aria-label={`${t('sort')}: ${label}`}>
+    <button
+      type="button"
+      class="sort-heading"
+      onClick={() => sortBy(field)}
+      aria-label={`${t('sort')}: ${label}`}
+    >
       {label}
       {prefs.sort === field && (prefs.order === 'asc' ? <ArrowUp size={13} /> : <ArrowDown size={13} />)}
     </button>
@@ -917,7 +931,7 @@ export function FilesView({
               >
                 <Checkbox
                   checked={allSelected}
-                  mixed={!allSelected}
+                  mixed={partiallySelected}
                   label={t('selectAll')}
                   onChange={selectAll}
                 />
@@ -980,9 +994,9 @@ export function FilesView({
                         : t('items', { count: itemCount })}
                     </span>
                   )}
-                  {pick?.multiple && visibleFiles.length > 0 && (
+                  {pick?.multiple && eligibleCount > 0 && (
                     <button type="button" class="btn ghost sm" onClick={selectAll}>
-                      {t('selectAll')}
+                      {t(allSelected ? 'clearSelection' : 'selectAll')}
                     </button>
                   )}
                 </div>
@@ -1152,11 +1166,11 @@ export function FilesView({
                 <tr>
                   <th class="col-check">
                     {(pick
-                      ? pick.multiple && visibleFiles.length > 0
+                      ? pick.multiple && eligibleCount > 0
                       : (canMutate || canDelete) && !virtualRoot) && (
                       <Checkbox
                         checked={allSelected}
-                        mixed={!allSelected && selected.size > 0}
+                        mixed={partiallySelected}
                         label={t('selectAll')}
                         onChange={selectAll}
                       />
