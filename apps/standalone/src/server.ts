@@ -21,6 +21,6 @@ const api = createHandler({
   profiles,
   store,
   resolveActor: auth.resolveActor,
-  publicShareBaseUrl: origin + '/api/gonja',
+  shareBaseUrl: origin + '/api/gonja/s',
 })
 await start({ name: 'standalone', auth, api, store, origin, hostname, port })

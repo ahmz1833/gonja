@@ -10,7 +10,7 @@ import {
   type StorageService,
   type Target,
 } from '@gonja/core/contracts'
-import { createHandler, createMemoryStore, type ServerConfig } from '../src/index.js'
+import { createHandler, createMemoryStore, createShareHandler, type ServerConfig } from '../src/index.js'
 
 const base = 'https://app.example/api/gonja'
 const profiles: Profile[] = [
@@ -19,6 +19,7 @@ const profiles: Profile[] = [
     label: 'Assets',
     region: 'us-east-1',
     endpoint: 'https://internal.example',
+    presignEndpoint: 'https://files.example',
     credentials: { accessKeyId: 'secret-id', secretAccessKey: 'secret-value' },
     buckets: [{ name: 'assets', publicBaseUrl: 'https://cdn.example' }, { name: 'documents' }],
   },
@@ -74,14 +75,15 @@ function setup(options: Partial<ServerConfig> = {}) {
   const pending = vi.fn(async () => [])
   const storage = { stat, signGet, abortMultipart, remove, pending } as unknown as StorageService
   const store = options.store ?? createMemoryStore()
-  const handle = createHandler({
+  const config: ServerConfig = {
     profiles,
     storage,
     store,
     resolveActor: async () => admin,
-    publicShareBaseUrl: base,
+    shareBaseUrl: base + '/s',
     ...options,
-  })
+  }
+  const handle = createHandler(config)
   const post = (action: string, input: unknown) =>
     handle(
       new Request(base + '/' + action, {
@@ -96,7 +98,7 @@ function setup(options: Partial<ServerConfig> = {}) {
     expect(response.status).toBe(200)
     return (await response.json()) as Output<'createShare'>
   }
-  return { handle, post, get, grant, store, stat, signGet, remove, abortMultipart, pending }
+  return { config, handle, post, get, grant, store, stat, signGet, remove, abortMultipart, pending }
 }
 
 afterEach(() => vi.useRealTimers())
@@ -143,7 +145,7 @@ describe('Web Request boundary', () => {
   })
 
   it('supports a custom mount and a trusted external URL without deriving links from request headers', async () => {
-    const { handle } = setup({ basePath: '/files/', publicShareBaseUrl: 'https://proxy.example/files/' })
+    const { handle } = setup({ basePath: '/files/', shareBaseUrl: 'https://proxy.example/files/s/' })
     const response = await handle(
       new Request('https://untrusted.example/files/createShare', {
         method: 'POST',
@@ -152,8 +154,18 @@ describe('Web Request boundary', () => {
       }),
     )
     expect((await response.json()).url).toMatch(/^https:\/\/proxy\.example\/files\/s\/[\w-]{32}$/)
-    for (const value of ['foo', 'ftp://cdn.example', 'https://u:p@host', 'https://host/x?key=y']) {
-      expect(() => setup({ publicShareBaseUrl: value })).toThrow()
+    for (const value of [
+      'foo',
+      'ftp://cdn.example',
+      'https://u:p@host',
+      'https://host/x?key=y',
+      '//cdn.example',
+      '/s?foo',
+      '/s#fragment',
+      '/\\host',
+      '/s path',
+    ]) {
+      expect(() => setup({ shareBaseUrl: value })).toThrow()
     }
     expect(() => setup({ maxPresignTtlSeconds: 604_801 })).toThrow()
   })
@@ -372,6 +384,76 @@ describe('server-side permission and scope checks', () => {
     expect((await post('abortMultipart', multipart)).status).toBe(200)
     expect(pending).toHaveBeenCalledOnce()
     expect(abortMultipart).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('share mounts', () => {
+  it.each([
+    [undefined, '/api/gonja/s'],
+    ['/s/', '/s'],
+    ['/', ''],
+    ['https://files.example/download/', 'https://files.example/download'],
+  ])('builds grants and listings with shareBaseUrl %s', async (shareBaseUrl, expected) => {
+    const { grant, post, get } = setup({ shareBaseUrl })
+    const share = await grant()
+    expect(share.url).toBe(expected + '/' + share.token)
+    expect(await (await post('shares', scoped)).json()).toEqual([share])
+    expect((await get(base + '/s/' + share.token)).status).toBe(302)
+  })
+
+  it('accepts Request subclasses and ignores route params when dispatching API actions', async () => {
+    class NextRequest extends Request {}
+    const { handle } = setup({ basePath: '/assets/', shareBaseUrl: undefined })
+    const request = new NextRequest('https://host.example/assets/createShare', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(operations.createShare),
+    })
+    const response = await handle(request, { params: Promise.resolve({ action: ['session'] }) })
+    const share = await response.json()
+    expect(share.url).toBe('/assets/s/' + share.token)
+    expect((await handle(new NextRequest(new URL(share.url, request.url)))).status).toBe(302)
+    expect((await handle(new NextRequest(base + '/s/' + share.token))).status).toBe(404)
+  })
+
+  it('redeems via params, the last path segment or the handler method against the same quota', async () => {
+    class NextRequest extends Request {}
+    const { handle, config, grant } = setup({ shareBaseUrl: '/s' })
+    const { token } = await grant({ maxDownloads: 4 })
+    const mounted = createShareHandler(handle)
+    const request = new NextRequest('https://host.example/s/ignored')
+    const path = new NextRequest('https://host.example/s/' + token + '//?token=ignored')
+    for (const response of [
+      await mounted(request, { params: Promise.resolve({ token }) }),
+      await mounted(request, { params: { token: [token, 'ignored'] } }),
+      await createShareHandler(config)(path),
+      await handle.redeemShare(request, token),
+    ]) {
+      expect(response.status).toBe(302)
+      expect(response.headers.get('Location')).toBe(signedUrl)
+    }
+    expect((await mounted(path, { params: {} })).status).toBe(410)
+    expect((await handle(new Request(base + '/s/' + token))).status).toBe(410)
+    expect((await mounted(request)).status).toBe(404)
+  })
+
+  it('requires GET on both share entry points without spending a download', async () => {
+    const { handle, grant, signGet } = setup()
+    const { token, url } = await grant({ maxDownloads: 1 })
+    const mounted = createShareHandler(handle)
+    for (const method of ['HEAD', 'POST', 'DELETE']) {
+      const request = new Request(url, { method })
+      for (const response of [
+        await mounted(request),
+        await handle.redeemShare(request, token),
+        await handle(request),
+      ]) {
+        expect(response.status).toBe(405)
+        expect(response.headers.get('Allow')).toBe('GET')
+      }
+    }
+    expect(signGet).not.toHaveBeenCalled()
+    expect((await mounted(new Request(url))).status).toBe(302)
   })
 })
 
