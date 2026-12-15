@@ -1,0 +1,51 @@
+{
+  "name": "gonja",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "pnpm -r run build && node scripts/build-apps.mjs",
+    "build:packages": "pnpm -r run build",
+    "check": "tsc --noEmit -p tsconfig.check.json",
+    "test": "vitest run --config vitest.config.ts",
+    "test:integration": "vitest run --config vitest.integration.ts",
+    "test:e2e": "playwright test",
+    "infra:up": "docker compose -f docker-compose.test.yml up --build -d minio postgres && pnpm seed",
+    "infra:down": "docker compose -f docker-compose.test.yml down",
+    "seed": "tsx scripts/seed.ts",
+    "workbench": "tsx apps/workbench/src/server.ts",
+    "standalone": "tsx apps/standalone/src/server.ts",
+    "start": "node apps/standalone/dist/server.js",
+    "test:all": "pnpm build && pnpm check && pnpm test && pnpm test:integration && pnpm test:e2e",
+    "test:packages": "node scripts/test-packages.mjs"
+  },
+  "dependencies": {
+    "@gonja/core": "workspace:*",
+    "@gonja/react": "workspace:*",
+    "@gonja/server": "workspace:*",
+    "@gonja/ui": "workspace:*",
+    "@hono/node-server": "^2.1.13",
+    "lucide-react": "1.92.0",
+    "pg": "^8.16.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1190.0",
+    "@fontsource-variable/inter": "^5.2.0",
+    "@fontsource-variable/vazirmatn": "^5.3.1",
+    "@playwright/test": "1.66.0",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "esbuild": "^0.27.0",
+    "prettier": "^3.6.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.0"
+  }
+}
