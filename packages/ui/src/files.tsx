@@ -1205,7 +1205,7 @@ function LoadingSkeleton({ layout }: { layout: Layout }) {
     return (
       <div class="stack" style={{ gap: '8px' }}>
         {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} class="skeleton" style={{ height: '52px', borderRadius: '10px' }} />
+          <div key={i} class="skeleton" style={{ height: '52px', borderRadius: 'var(--c-radius)' }} />
         ))}
       </div>
     )

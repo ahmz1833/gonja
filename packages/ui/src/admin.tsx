@@ -93,7 +93,7 @@ function Loading() {
   return (
     <div class="stack" style={{ gap: '8px' }}>
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} class="skeleton" style={{ height: '48px', borderRadius: '10px' }} />
+        <div key={i} class="skeleton" style={{ height: '48px', borderRadius: 'var(--c-radius)' }} />
       ))}
     </div>
   )

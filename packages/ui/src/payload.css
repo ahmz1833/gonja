@@ -8,6 +8,10 @@
  * admin root makes every Gonja surface follow Payload's light and dark themes. The bridge also
  * applies inside any element with the `gonja-payload` class.
  *
+ * Every Gonja corner derives from --gonja-radius, --gonja-radius-sm and --gonja-radius-lg, which
+ * follow Payload's --style-radius-m, -s and -l. Hosts with square 2-4px corners can override the
+ * three tokens after this import. Fallbacks match Payload's defaults.
+ *
  * To keep a branded accent instead of Payload's neutral primary, set --gonja-accent,
  * --gonja-accent-hover, --gonja-accent-soft and --gonja-accent-ink after this import.
  */
@@ -34,9 +38,9 @@ html[data-theme],
   --gonja-success-soft: var(--theme-success-50, var(--theme-elevation-50));
   --gonja-warning: var(--theme-warning-500);
   --gonja-warning-soft: var(--theme-warning-50, var(--theme-elevation-50));
-  --gonja-radius: var(--style-radius-m, 6px);
-  --gonja-radius-sm: var(--style-radius-s, 4px);
-  --gonja-radius-lg: var(--style-radius-l, 10px);
+  --gonja-radius: var(--style-radius-m, 4px);
+  --gonja-radius-sm: var(--style-radius-s, 3px);
+  --gonja-radius-lg: var(--style-radius-l, 8px);
   --gonja-font-sans: var(--font-body, system-ui, sans-serif);
   --gonja-font-mono: var(--font-mono, ui-monospace, monospace);
   --gonja-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
