@@ -14,8 +14,8 @@ import {
   ShieldCheck,
   Boxes,
 } from 'lucide-preact'
-import type { Asset, Location, Session } from '@gonja/core/contracts'
-import type { ExplorerOptions, GonjaClient } from './contracts.js'
+import type { Location, Session } from '@gonja/core/contracts'
+import type { ExplorerOptions, GonjaClient, Locale } from './contracts.js'
 import {
   Ctx,
   PreviewCache,
@@ -25,6 +25,7 @@ import {
   type ToastTone,
 } from './context.js'
 import { createI18n } from './i18n.js'
+import { describeAssets } from './selected.js'
 import { AuditView, CleanupView, PolicyView, SharesView } from './admin.js'
 import { FilesView, type PickState, type ViewPrefs } from './files.js'
 import { UploadQueue, UploadTray } from './uploads.js'
@@ -45,6 +46,7 @@ export type View = 'files' | 'shares' | 'audit' | 'policy' | 'cleanup'
 export interface AppProps {
   client: GonjaClient
   mode: 'explorer' | 'picker'
+  locale: Locale
   options: ExplorerOptions
   shadow: ShadowRoot | null
   pick?: PickState
@@ -67,8 +69,7 @@ function loadPrefs(mode: string): ViewPrefs {
   }
 }
 
-export function App({ client, mode, options, shadow, pick }: AppProps) {
-  const locale = options.locale ?? client.options.locale ?? 'en'
+export function App({ client, mode, locale, options, shadow, pick }: AppProps) {
   const i18n = useMemo(() => createI18n(locale), [locale])
   const { t } = i18n
   const [session, setSession] = useState<Session | null>(null)
@@ -427,7 +428,10 @@ export function App({ client, mode, options, shadow, pick }: AppProps) {
               pick={pick}
               onUse={
                 mode === 'explorer' && options.onSelect
-                  ? (asset) => options.onSelect!(asset as Asset)
+                  ? (asset) =>
+                      void describeAssets(client, [asset]).then(([selected]) =>
+                        options.onSelect?.(selected!),
+                      )
                   : undefined
               }
               onOpenNav={showSidebar ? () => setNavOpen(true) : undefined}

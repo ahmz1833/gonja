@@ -2,10 +2,20 @@ import { render } from 'preact'
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { Boxes, X } from 'lucide-preact'
 import type { Asset } from '@gonja/core/contracts'
-import type { ExplorerOptions, GonjaClient, Locale, PickerOptions } from './contracts.js'
+import type {
+  ExplorerHandle,
+  ExplorerOptions,
+  ExplorerUpdate,
+  GonjaClient,
+  Locale,
+  PickerOptions,
+  PickerRequest,
+  SelectedAsset,
+} from './contracts.js'
 import { App } from './app.js'
 import { createI18n } from './i18n.js'
 import { THEME_TOKENS, styles } from './styles.js'
+import { describeAssets } from './selected.js'
 import { basename } from './util.js'
 
 let sharedSheet: CSSStyleSheet | null = null
@@ -32,37 +42,71 @@ function attachStyles(shadow: ShadowRoot) {
   shadow.appendChild(style)
 }
 
-function createShell(host: HTMLElement, locale: Locale) {
+function createShell(host: HTMLElement) {
   const shadow = host.attachShadow({ mode: 'open' })
   attachStyles(shadow)
   const shell = document.createElement('div')
   shell.className = 'shell'
-  shell.setAttribute('dir', locale === 'fa' ? 'rtl' : 'ltr')
-  shell.setAttribute('lang', locale)
   shadow.appendChild(shell)
   return { shadow, shell }
 }
 
-/** Renders the full asset explorer into `root`. Returns a function that unmounts it. */
+function applyLocale(shell: HTMLElement, locale: Locale) {
+  shell.setAttribute('dir', locale === 'fa' ? 'rtl' : 'ltr')
+  shell.setAttribute('lang', locale)
+}
+
+/**
+ * Renders the full asset explorer into `root`. Returns a handle that unmounts it when called and
+ * whose `update` changes the locale or `onSelect` in place.
+ */
 export function mountExplorer(
   root: HTMLElement,
   client: GonjaClient,
   options: ExplorerOptions = {},
-): () => void {
-  const locale = options.locale ?? client.options.locale ?? 'en'
+): ExplorerHandle {
   const host = document.createElement('div')
   host.setAttribute('data-gonja', 'explorer')
   host.style.cssText = 'display:block;height:100%;min-height:inherit;'
   root.appendChild(host)
-  const { shadow, shell } = createShell(host, locale)
-  render(<App client={client} mode="explorer" options={options} shadow={shadow} />, shell)
+  const { shadow, shell } = createShell(host)
+  let pinned = options.locale
+  let onSelect = options.onSelect
   let disposed = false
-  return () => {
+  // Rendering into the same container diffs in place, so folder, selection and scroll survive.
+  const paint = () => {
+    if (disposed) return
+    const locale = pinned ?? client.locale
+    applyLocale(shell, locale)
+    render(
+      <App
+        client={client}
+        mode="explorer"
+        locale={locale}
+        options={{ ...options, onSelect }}
+        shadow={shadow}
+      />,
+      shell,
+    )
+  }
+  const unsubscribe = client.onLocaleChange(() => {
+    if (pinned === undefined) paint()
+  })
+  paint()
+  const dispose = () => {
     if (disposed) return
     disposed = true
+    unsubscribe()
     render(null, shell)
     host.remove()
   }
+  return Object.assign(dispose, {
+    update(next: ExplorerUpdate) {
+      if ('locale' in next) pinned = next.locale
+      if ('onSelect' in next) onSelect = next.onSelect
+      paint()
+    },
+  })
 }
 
 function copyTheme(source: HTMLElement | undefined, host: HTMLElement) {
@@ -83,51 +127,86 @@ function copyTheme(source: HTMLElement | undefined, host: HTMLElement) {
   }
 }
 
-/** Opens a modal asset picker. Resolves with the chosen assets, or `null` when dismissed. */
-export function openPicker(client: GonjaClient, options: PickerOptions = {}): Promise<Asset[] | null> {
-  if (options.signal?.aborted || typeof document === 'undefined') return Promise.resolve(null)
-  return new Promise((resolve) => {
-    const locale = options.locale ?? client.options.locale ?? 'en'
+/**
+ * Opens a modal asset picker. Resolves with the chosen assets, or `null` when dismissed. The
+ * returned promise has `update` for changing the locale or `onSelect` of the open picker.
+ */
+export function openPicker(client: GonjaClient, options: PickerOptions = {}): PickerRequest {
+  let pinned = options.locale
+  let onSelect = options.onSelect
+  let paint = () => {}
+  const result = new Promise<SelectedAsset[] | null>((resolve) => {
+    if (options.signal?.aborted || typeof document === 'undefined') return resolve(null)
     const host = document.createElement('div')
     host.setAttribute('data-gonja', 'picker')
     host.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:block;'
     copyTheme(options.themeRoot ?? client.options.themeRoot, host)
     document.body.appendChild(host)
-    const { shadow, shell } = createShell(host, locale)
+    const { shadow, shell } = createShell(host)
     const previousFocus = document.activeElement as HTMLElement | null
     const html = document.documentElement
     const previousOverflow = html.style.overflow
     html.style.overflow = 'hidden'
     let settled = false
+    const unsubscribe = client.onLocaleChange(() => {
+      if (pinned === undefined) paint()
+    })
     const cancel = () => finish(null)
     const finish = (assets: Asset[] | null) => {
       if (settled) return
       settled = true
+      unsubscribe()
       options.signal?.removeEventListener('abort', cancel)
       render(null, shell)
       host.remove()
       html.style.overflow = previousOverflow
       previousFocus?.focus?.()
-      resolve(assets)
-      if (assets && options.onSelect) for (const asset of assets) options.onSelect(asset)
+      if (!assets) return resolve(null)
+      void describeAssets(client, assets).then((selected) => {
+        resolve(selected)
+        if (onSelect) for (const asset of selected) onSelect(asset)
+      })
     }
     options.signal?.addEventListener('abort', cancel, { once: true })
-    render(<PickerShell client={client} options={options} shadow={shadow} onDone={finish} />, shell)
+    paint = () => {
+      if (settled) return
+      const locale = pinned ?? client.locale
+      applyLocale(shell, locale)
+      render(
+        <PickerShell
+          client={client}
+          locale={locale}
+          options={{ ...options, onSelect }}
+          shadow={shadow}
+          onDone={finish}
+        />,
+        shell,
+      )
+    }
+    paint()
+  })
+  return Object.assign(result, {
+    update(next: ExplorerUpdate) {
+      if ('locale' in next) pinned = next.locale
+      if ('onSelect' in next) onSelect = next.onSelect
+      paint()
+    },
   })
 }
 
 function PickerShell({
   client,
+  locale,
   options,
   shadow,
   onDone,
 }: {
   client: GonjaClient
+  locale: Locale
   options: PickerOptions
   shadow: ShadowRoot
   onDone: (assets: Asset[] | null) => void
 }) {
-  const locale = options.locale ?? client.options.locale ?? 'en'
   const { t } = useMemo(() => createI18n(locale), [locale])
   const separator = t('separator')
   const [picked, setPicked] = useState<Map<string, Asset>>(new Map())
@@ -204,7 +283,14 @@ function PickerShell({
           </button>
         </div>
         <div class="picker-body">
-          <App client={client} mode="picker" options={options} shadow={shadow} pick={pick} />
+          <App
+            client={client}
+            mode="picker"
+            locale={locale}
+            options={options}
+            shadow={shadow}
+            pick={pick}
+          />
         </div>
         <div class="picker-foot">
           <div class="summary">

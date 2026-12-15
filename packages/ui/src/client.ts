@@ -7,7 +7,8 @@ import {
   type Target,
   type UploadPart,
 } from '@gonja/core/contracts'
-import type { ClientOptions, GonjaClient } from './contracts.js'
+import type { ClientOptions, GonjaClient, Locale } from './contracts.js'
+import { selectedAsset } from './selected.js'
 
 const MiB = 1024 * 1024
 
@@ -36,6 +37,10 @@ function put(signed: SignedPut, data: Blob, progress: (bytes: number) => void, s
   })
 }
 
+function checkLocale(locale: unknown): asserts locale is Locale {
+  if (locale !== 'en' && locale !== 'fa') throw new RangeError(`Unsupported locale: ${String(locale)}`)
+}
+
 function onlyTarget({ profileId, bucket, key }: Target): Target {
   return { profileId, bucket, key }
 }
@@ -57,6 +62,9 @@ export function createClient(options: ClientOptions): GonjaClient {
     concurrency > 12
   )
     throw new RangeError('Invalid multipart configuration')
+  let locale: Locale = options.locale ?? 'en'
+  checkLocale(locale)
+  const listeners = new Set<(locale: Locale) => void>()
 
   async function request<K extends Action>(
     action: K,
@@ -89,6 +97,30 @@ export function createClient(options: ClientOptions): GonjaClient {
 
   const client: GonjaClient = {
     options,
+    get locale() {
+      return locale
+    },
+    setLocale(next) {
+      checkLocale(next)
+      if (next === locale) return
+      locale = next
+      for (const listener of [...listeners]) {
+        try {
+          listener(next)
+        } catch (error) {
+          // A failing host listener must not keep mounted surfaces on the old locale.
+          queueMicrotask(() => {
+            throw error
+          })
+        }
+      }
+    },
+    onLocaleChange(listener) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
     request,
     async upload(file, onProgress, config = {}) {
       const { signal, overwrite } = config
@@ -128,7 +160,7 @@ export function createClient(options: ClientOptions): GonjaClient {
         await put(signed, file, report, signal)
         const asset = await request('confirmUpload', target)
         onProgress?.(100)
-        return asset
+        return selectedAsset({ ...asset, contentType: asset.contentType || input.contentType })
       }
 
       // Keep the initiation response so a cancellation can still release the upload ID.
@@ -170,7 +202,7 @@ export function createClient(options: ClientOptions): GonjaClient {
         active.throwIfAborted()
         const result = await request('finishMultipart', { ...multipart, parts, overwrite })
         onProgress?.(100)
-        return result
+        return selectedAsset({ ...result, contentType: result.contentType || input.contentType })
       } catch (error) {
         stop.abort()
         await request('abortMultipart', multipart, AbortSignal.timeout(15000)).catch(() => {})
