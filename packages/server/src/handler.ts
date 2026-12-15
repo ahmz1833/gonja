@@ -38,8 +38,8 @@ export interface ServerConfig {
   resolveShareCreator?: (actorId: string) => Promise<Actor | null>
   /** Defaults to /api/gonja. */
   basePath?: string
-  /** Absolute external handler URL, without /s. Defaults to same-origin relative URLs. */
-  publicShareBaseUrl?: string
+  /** Absolute HTTP(S) URL or root-relative path. Defaults to `${basePath}/s`. */
+  shareBaseUrl?: string
   /** Maximum user-selected GET lifetime. Defaults to one hour, at most seven days. */
   maxPresignTtlSeconds?: number
   /** Maximum share lifetime. Defaults to one year. */
@@ -50,6 +50,12 @@ export interface ServerConfig {
   /** For host-side diagnostics only. Errors can include sensitive provider information. */
   onError?: (error: unknown) => void | Promise<void>
 }
+
+export type GonjaHandler = ((request: Request, context?: unknown) => Promise<Response>) & {
+  redeemShare(request: Request, token: string): Promise<Response>
+}
+
+type Params = { token?: string | string[] }
 
 const headers = {
   'Cache-Control': 'private, no-store',
@@ -64,6 +70,20 @@ function httpUrl(value: string) {
     throw new TypeError('Expected an absolute HTTP(S) URL without credentials.')
   }
   return url
+}
+
+function shareUrl(value: string) {
+  if (typeof value !== 'string' || /[?#\\\s]/.test(value) || value.startsWith('//'))
+    throw new TypeError('Invalid share base URL.')
+  const base = value.startsWith('/') ? value : httpUrl(value).href
+  return base.replace(/\/+$/, '')
+}
+
+function methodNotAllowed(method: string) {
+  return Response.json(
+    { error: { code: 'METHOD_NOT_ALLOWED', message: 'Method not allowed.' } },
+    { status: 405, headers: { ...headers, Allow: method } },
+  )
 }
 
 function positiveLimit(number: number, max = Number.MAX_SAFE_INTEGER) {
@@ -102,7 +122,7 @@ function storageCall<K extends keyof StorageApi>(
   return storage[operation.action](operation.input)
 }
 
-export function createHandler(config: ServerConfig): (request: Request) => Promise<Response> {
+export function createHandler(config: ServerConfig): GonjaHandler {
   const { store, guard, resolveActor, resolveShareCreator, onError } = config
   const profiles = structuredClone(config.profiles)
   const storage = config.storage ?? createStorage(profiles)
@@ -118,10 +138,7 @@ export function createHandler(config: ServerConfig): (request: Request) => Promi
     throw new TypeError('Invalid handler base path.')
   }
   const path = base.replace(/\/$/, '')
-  const publicBase = config.publicShareBaseUrl
-  if (publicBase !== undefined && /[?#]/.test(publicBase))
-    throw new TypeError('Invalid public share base URL.')
-  const shareBase = publicBase === undefined ? path : httpUrl(publicBase).href.replace(/\/+$/, '')
+  const shareBase = config.shareBaseUrl === undefined ? path + '/s' : shareUrl(config.shareBaseUrl)
   // Hosts can back StateStore with rows that have additional private columns.
   const withUrl = (share: Share): Output<'createShare'> => ({
     ...asTarget(share),
@@ -133,7 +150,7 @@ export function createHandler(config: ServerConfig): (request: Request) => Promi
     downloadCount: share.downloadCount,
     revokedAt: share.revokedAt,
     forceDownload: share.forceDownload,
-    url: shareBase + '/s/' + share.token,
+    url: shareBase + '/' + share.token,
   })
 
   async function redeem(request: Request, token: string) {
@@ -312,21 +329,22 @@ export function createHandler(config: ServerConfig): (request: Request) => Promi
     })
   }
 
-  return async function handle(request) {
+  async function redeemShare(request: Request, token: string) {
+    if (request.method !== 'GET') return methodNotAllowed('GET')
+    return redeem(request, token).catch(failure)
+  }
+
+  async function handle(request: Request) {
     try {
       const pathname = new URL(request.url).pathname
       if (!pathname.startsWith(path + '/')) throw notFound()
       const route = pathname.slice(path.length + 1)
       const action = isAction(route) ? route : null
-      if (!action && !route.startsWith('s/')) throw notFound()
-      const method = action ? 'POST' : 'GET'
-      if (request.method !== method) {
-        return Response.json(
-          { error: { code: 'METHOD_NOT_ALLOWED', message: 'Method not allowed.' } },
-          { status: 405, headers: { ...headers, Allow: method } },
-        )
+      if (!action) {
+        if (!route.startsWith('s/')) throw notFound()
+        return redeemShare(request, route.slice(2))
       }
-      if (!action) return await redeem(request, route.slice(2))
+      if (request.method !== 'POST') return methodNotAllowed('POST')
       const principal = await resolveActor(request)
       if (!principal) throw new GonjaError('UNAUTHENTICATED', 'Authentication required.', 401)
       const actor = parseActor(principal)
@@ -334,21 +352,43 @@ export function createHandler(config: ServerConfig): (request: Request) => Promi
       const result = await run(request, actor, operation)
       return Response.json(result ?? null, { headers })
     } catch (error) {
-      const safe =
-        error instanceof GonjaError && error.status >= 400 && error.status <= 599
-          ? error
-          : new GonjaError('INTERNAL_ERROR', 'The request could not be completed.', 500)
-      if (onError && safe.status >= 500) {
-        try {
-          await onError(error)
-        } catch {
-          /* Diagnostics cannot change the public response. */
-        }
-      }
-      return Response.json(
-        { error: { code: safe.code, message: safe.message } },
-        { status: safe.status, headers },
-      )
+      return failure(error)
     }
+  }
+
+  async function failure(error: unknown) {
+    const safe =
+      error instanceof GonjaError && error.status >= 400 && error.status <= 599
+        ? error
+        : new GonjaError('INTERNAL_ERROR', 'The request could not be completed.', 500)
+    if (onError && safe.status >= 500) {
+      try {
+        await onError(error)
+      } catch {
+        /* Diagnostics cannot change the public response. */
+      }
+    }
+    return Response.json(
+      { error: { code: safe.code, message: safe.message } },
+      { status: safe.status, headers },
+    )
+  }
+
+  return Object.assign(handle, { redeemShare })
+}
+
+export function createShareHandler(source: GonjaHandler | ServerConfig) {
+  const handler = typeof source === 'function' ? source : createHandler(source)
+  return async (
+    request: Request,
+    context?: { params?: Params | Promise<Params> },
+  ): Promise<Response> => {
+    if (request.method !== 'GET') return methodNotAllowed('GET')
+    const token = (await context?.params)?.token
+    const param = Array.isArray(token) ? token[0] : token
+    return handler.redeemShare(
+      request,
+      param ?? new URL(request.url).pathname.split('/').filter(Boolean).at(-1) ?? '',
+    )
   }
 }

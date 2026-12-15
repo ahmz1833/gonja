@@ -12,6 +12,7 @@ const config = {
   forcePathStyle: true,
   credentials: { accessKeyId: 'gonja-local', secretAccessKey: 'gonja-local-secret' },
 }
+const presignEndpoint = 'http://localhost:19000'
 const client = new S3Client(config)
 const bucket = 'gonja-handler-' + randomUUID()
 const location = { profileId: 'local', bucket }
@@ -22,12 +23,13 @@ const handle = createHandler({
   profiles: [
     {
       ...config,
+      presignEndpoint,
       id: location.profileId,
       buckets: [{ name: bucket, publicBaseUrl: config.endpoint + '/' + bucket }],
     },
   ],
   store,
-  publicShareBaseUrl: base,
+  shareBaseUrl: base + '/s',
   resolveActor: async () => admin,
   resolveShareCreator: async (id) => (id === admin.id ? admin : null),
 })
@@ -73,6 +75,7 @@ it('serves short signed redirects for a private object and audits grants, access
     const presign = await call('signGet', { ...target, ttlSeconds: 120 })
     expect(await (await fetch(presign.url)).text()).toBe(payload)
     const preview = await call('preview', target)
+    expect(new URL(preview.url).origin).toBe(presignEndpoint)
     expect(new URL(preview.url).searchParams.get('X-Amz-Expires')).toBe('60')
     expect(await (await fetch(preview.url)).text()).toBe(payload)
     const capped = await call('createShare', {
@@ -84,6 +87,7 @@ it('serves short signed redirects for a private object and audits grants, access
     const redemption = await handle(new Request(capped.url))
     expect(redemption.status).toBe(302)
     const redirect = new URL(redemption.headers.get('Location')!)
+    expect(redirect.origin).toBe(presignEndpoint)
     expect(redirect.searchParams.get('X-Amz-Expires')).toBe('60')
     const file = await fetch(redirect)
     expect(file.headers.get('Content-Disposition')).toContain('attachment')

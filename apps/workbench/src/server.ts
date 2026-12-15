@@ -30,7 +30,7 @@ const roles = new Map<string, Actor>([
 const api = createHandler({
   profiles: localProfiles,
   store,
-  publicShareBaseUrl: origin + '/api/gonja',
+  shareBaseUrl: origin + '/api/gonja/s',
   async resolveActor(req) {
     return roles.get(req.headers.get('x-gonja-role') ?? '') ?? null
   },
