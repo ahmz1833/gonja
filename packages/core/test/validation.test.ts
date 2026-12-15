@@ -87,6 +87,9 @@ it('validates profiles and refuses unconfigured targets before issuing requests'
     [],
     [profile, profile],
     [{ ...profile, id: '' }],
+    [{ ...profile, presignEndpoint: 'https://user:secret@host/path' }],
+    [{ ...profile, presignEndpoint: '/relative' }],
+    [{ ...profile, presignEndpoint: 'https://host/?key=secret' }],
     [{ ...profile, buckets: [] }],
     [{ ...profile, buckets: [...profile.buckets, ...profile.buckets] }],
     [{ ...profile, endpoint: 'https://user:secret@host/path' }],
@@ -109,6 +112,7 @@ it('encodes each public URL segment independently and leaves signed filenames in
   )
   const get = { ...target, ttlSeconds: 60, forceDownload: true, filename: filenames.quoted }
   const signed = new URL((await storage.signGet(get)).url)
+  expect(signed.origin).toBe(profile.endpoint)
   expect(signed.searchParams.get('X-Amz-Expires')).toBe('60')
   expect(signed.searchParams.get('response-content-disposition')).toBe(
     'attachment; filename="a__.txt"; filename*=UTF-8\'\'a%22%D8%A8.txt',

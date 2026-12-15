@@ -35,6 +35,7 @@ export interface Profile {
   label?: string
   region: string
   endpoint?: string
+  presignEndpoint?: string
   forcePathStyle?: boolean
   credentials?: { accessKeyId: string; secretAccessKey: string; sessionToken?: string }
   buckets: Bucket[]

@@ -106,6 +106,28 @@ it('uses browser PUT headers, guards a replay and permits explicit replacement',
   await storage.remove(object)
 })
 
+it('round-trips browser signatures on localhost with server-side access on 127.0.0.1', async () => {
+  const presignEndpoint = 'http://localhost:19000'
+  const split = createStorage([
+    {
+      ...config,
+      presignEndpoint,
+      id: privateLocation.profileId,
+      buckets: [{ name: privateLocation.bucket }],
+    },
+  ])
+  const object = target('split.txt')
+  const signed = await split.signPut({ ...object, ...text })
+  expect(new URL(signed.url).origin).toBe(presignEndpoint)
+  const etag = await put(signed, 'abc')
+  expect(await split.stat(object)).toMatchObject({ ...object, ...text, etag })
+  const { url } = await split.signGet({ ...object, ttlSeconds: 60 })
+  expect(new URL(url).origin).toBe(presignEndpoint)
+  const response = await fetch(url)
+  expect(response.status).toBe(200)
+  expect(await response.text()).toBe('abc')
+})
+
 it('presigns an empty object without an SDK checksum', async () => {
   const object = target('empty')
   await put(await storage.signPut({ ...object, ...text, size: 0 }), new Blob([]))

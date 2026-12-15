@@ -40,6 +40,31 @@ const conflict = Object.assign(new Error('internal'), {
 
 afterEach(() => vi.restoreAllMocks())
 
+it('uses the external host for every signature and the internal host for S3 commands', async () => {
+  const endpoints: string[] = []
+  vi.spyOn(S3Client.prototype, 'send').mockImplementation(async function (this: S3Client) {
+    endpoints.push((await this.config.endpoint!()).hostname)
+    throw notFound
+  })
+  const split = createStorage([
+    {
+      ...profile,
+      endpoint: 'http://minio:9000',
+      presignEndpoint: 'https://files.example/',
+      credentials: { accessKeyId: 'id', secretAccessKey: 'secret' },
+      forcePathStyle: true,
+    },
+  ])
+  const put = await split.signPut({ ...input, size: 3, contentType: 'text/plain' })
+  const part = await split.signPart({ ...input, uploadId: 'test', partNumber: 1, size: 3 })
+  const get = await split.signGet({ ...input, ttlSeconds: 60 })
+  for (const { url } of [put, part, get]) {
+    expect(new URL(url).origin).toBe('https://files.example')
+    expect(new URL(url).pathname).toMatch(/^\/assets\//)
+  }
+  expect(endpoints).toEqual(['minio'])
+})
+
 function mockSend(handler: (command: unknown) => unknown) {
   const sent: unknown[] = []
   vi.spyOn(S3Client.prototype, 'send').mockImplementation(async (command) => {

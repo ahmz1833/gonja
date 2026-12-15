@@ -4,6 +4,7 @@ import { check, encodedKey, flag, record } from './validation.js'
 
 export interface Context extends Location {
   client: S3Client
+  presignClient: S3Client
   customEndpoint: boolean
   writing: Set<string>
   publicBaseUrl?: string
@@ -27,7 +28,8 @@ export function registry(profiles: Profile[]) {
   const locations = new Map<string, Map<string, Context>>()
   for (const profile of profiles) {
     check(record(profile), 'Invalid profile.')
-    const { id, region, endpoint, forcePathStyle, credentials, buckets, label } = profile
+    const { id, region, endpoint, presignEndpoint, forcePathStyle, credentials, buckets, label } =
+      profile
     check(
       typeof id === 'string' && /^[\w.-]+$/.test(id) && !locations.has(id),
       'Invalid or duplicate profile ID.',
@@ -47,15 +49,20 @@ export function registry(profiles: Profile[]) {
       )
     }
     if (forcePathStyle !== undefined) flag(forcePathStyle)
-    const client = new S3Client({
+    const config = {
       region,
       endpoint: endpoint === undefined ? undefined : baseUrl(endpoint),
       forcePathStyle,
       credentials: credentials && { ...credentials },
       // The browser supplies Content-Length from the Blob. Do not sign
       // an SDK-generated CRC32 of the presigner's empty request body.
-      requestChecksumCalculation: 'WHEN_REQUIRED',
-    })
+      requestChecksumCalculation: 'WHEN_REQUIRED' as const,
+    }
+    const client = new S3Client(config)
+    const presignClient =
+      presignEndpoint === undefined
+        ? client
+        : new S3Client({ ...config, endpoint: baseUrl(presignEndpoint) })
     check(Array.isArray(buckets) && buckets.length, 'A profile must have at least one bucket.')
     const mapped = new Map<string, Context>()
     for (const item of buckets) {
@@ -71,6 +78,7 @@ export function registry(profiles: Profile[]) {
       )
       mapped.set(name, {
         client,
+        presignClient,
         customEndpoint: endpoint !== undefined,
         writing: new Set(),
         profileId: id,
