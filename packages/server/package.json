@@ -1,0 +1,36 @@
+{
+  "name": "@gonja/server",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./sqlite": {
+      "types": "./dist/sqlite.d.ts",
+      "import": "./dist/sqlite.js"
+    },
+    "./postgres": {
+      "types": "./dist/postgres.d.ts",
+      "import": "./dist/postgres.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@gonja/core": "workspace:*",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.16.3",
+    "zod": "^4.6.7"
+  },
+  "description": "Web-standard Gonja handlers with scoped access, audit and revocable sharing",
+  "publishConfig": {
+    "access": "public"
+  }
+}
