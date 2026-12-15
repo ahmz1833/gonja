@@ -1,0 +1,56 @@
+/*
+ * Gonja <-> Payload CMS admin theme bridge.
+ *
+ * Import once in the Payload admin (for example from a custom admin stylesheet):
+ *   @import '@gonja/ui/payload.css';
+ *
+ * The explorer and picker read inherited --gonja-* custom properties, so mapping them on the
+ * admin root makes every Gonja surface follow Payload's light and dark themes. The bridge also
+ * applies inside any element with the `gonja-payload` class.
+ *
+ * To keep a branded accent instead of Payload's neutral primary, set --gonja-accent,
+ * --gonja-accent-hover, --gonja-accent-soft and --gonja-accent-ink after this import.
+ */
+html[data-theme],
+.gonja-payload {
+  --gonja-bg: var(--theme-bg, var(--theme-elevation-0));
+  --gonja-surface: var(--theme-input-bg, var(--theme-elevation-0));
+  --gonja-surface-2: var(--theme-elevation-50);
+  --gonja-surface-3: var(--theme-elevation-100);
+  --gonja-border: var(--theme-elevation-150);
+  --gonja-border-strong: var(--theme-elevation-250);
+  --gonja-fg: var(--theme-elevation-1000, var(--theme-text));
+  --gonja-fg-2: var(--theme-elevation-800);
+  --gonja-muted: var(--theme-elevation-500);
+  --gonja-faint: var(--theme-elevation-400);
+  --gonja-accent: var(--theme-elevation-800);
+  --gonja-accent-hover: var(--theme-elevation-1000);
+  --gonja-accent-fg: var(--theme-elevation-0);
+  --gonja-accent-soft: var(--theme-elevation-100);
+  --gonja-accent-ink: var(--theme-elevation-900);
+  --gonja-danger: var(--theme-error-500);
+  --gonja-danger-soft: var(--theme-error-50, var(--theme-elevation-50));
+  --gonja-success: var(--theme-success-500);
+  --gonja-success-soft: var(--theme-success-50, var(--theme-elevation-50));
+  --gonja-warning: var(--theme-warning-500);
+  --gonja-warning-soft: var(--theme-warning-50, var(--theme-elevation-50));
+  --gonja-radius: var(--style-radius-m, 6px);
+  --gonja-radius-sm: var(--style-radius-s, 4px);
+  --gonja-radius-lg: var(--style-radius-l, 10px);
+  --gonja-font-sans: var(--font-body, system-ui, sans-serif);
+  --gonja-font-mono: var(--font-mono, ui-monospace, monospace);
+  --gonja-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  --gonja-shadow-lg: 0 18px 40px -12px rgb(0 0 0 / 0.28);
+  --gonja-overlay: color-mix(in srgb, var(--theme-elevation-1000) 40%, transparent);
+  --gonja-focus: color-mix(in srgb, var(--theme-elevation-800) 25%, transparent);
+  --gonja-color-scheme: light;
+}
+
+html[data-theme='dark'],
+html[data-theme='dark'] .gonja-payload,
+.gonja-payload[data-theme='dark'] {
+  --gonja-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --gonja-shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.6);
+  --gonja-overlay: rgb(0 0 0 / 0.6);
+  --gonja-color-scheme: dark;
+}
