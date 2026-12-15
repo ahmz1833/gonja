@@ -11,12 +11,12 @@ services:
       MINIO_ROOT_PASSWORD: gonja-local-secret
       MINIO_API_CORS_ALLOW_ORIGIN: http://127.0.0.1:4310,http://127.0.0.1:4311,http://localhost:4310,http://localhost:4311
     ports:
-      - "127.0.0.1:19000:9000"
-      - "127.0.0.1:19001:9001"
+      - '127.0.0.1:19000:9000'
+      - '127.0.0.1:19001:9001'
     volumes:
       - objects:/data
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9000/minio/health/live"]
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:9000/minio/health/live']
       interval: 3s
       timeout: 3s
       retries: 30
@@ -37,11 +37,11 @@ services:
       POSTGRES_PASSWORD: gonja-test
       POSTGRES_DB: gonja
     ports:
-      - "127.0.0.1:15432:5432"
+      - '127.0.0.1:15432:5432'
     volumes:
       - database:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U gonja"]
+      test: ['CMD-SHELL', 'pg_isready -U gonja']
       interval: 3s
       timeout: 3s
       retries: 30

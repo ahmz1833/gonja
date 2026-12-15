@@ -1,0 +1,162 @@
+name: CI
+
+on:
+  workflow_call:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+  lint:
+    name: Lint
+    needs: install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm lint
+
+  typecheck:
+    name: Typecheck
+    needs: install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm build:packages
+      - run: pnpm typecheck
+
+  unit:
+    name: Unit tests (Node ${{ matrix.node-version }})
+    needs: install
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          node-version: ${{ matrix.node-version }}
+      - run: pnpm build:packages
+      - run: pnpm test
+      - run: pnpm release:test
+      - name: Verify Node 22 consumption
+        if: matrix.node-version == 22
+        run: pnpm test:packages
+
+  build:
+    name: Build and package sanity
+    needs: install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm build
+      - name: Bundle and verify release archives
+        run: |
+          version="$(node -p 'require("./packages/core/package.json").version')"
+          bash scripts/bundle-release.sh "$version"
+          (cd dist/release && sha256sum --check --strict SHA256SUMS)
+      - name: Check packed packages with publint and attw
+        shell: bash
+        run: |
+          for tarball in dist/release/*.tgz; do
+            echo "::group::Verify $tarball"
+            npx --yes publint "$tarball"
+            npx --yes @arethetypeswrong/cli "$tarball" --profile esm-only --exclude-entrypoints payload.css
+            echo "::endgroup::"
+          done
+      - run: pnpm test:packages
+
+  integration:
+    name: MinIO and PostgreSQL integration
+    needs: install
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm build
+      - uses: ./.github/actions/qa-stack
+      - run: pnpm test:integration
+      - if: failure()
+        run: docker compose -f docker-compose.test.yml logs
+      - if: always()
+        run: pnpm infra:down
+
+  e2e:
+    name: E2E (Chromium)
+    needs: install
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - uses: ./.github/actions/qa-stack
+      - run: pnpm test:e2e --reporter=github,html
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-chromium
+          path: playwright-report/
+          retention-days: 7
+      - if: failure()
+        run: docker compose -f docker-compose.test.yml logs
+      - if: always()
+        run: pnpm infra:down
+
+  standalone:
+    name: Build standalone image
+    needs: install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/standalone/Dockerfile
+          cache-from: type=gha,scope=gonja-standalone
+          cache-to: type=gha,scope=gonja-standalone,mode=max
+
+  site-build:
+    name: Build site
+    needs: install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm build:packages
+      - run: pnpm site:build
+
+  site-smoke:
+    name: Site smoke tests
+    needs: site-build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm build:packages
+      - run: pnpm site:build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm site:test
