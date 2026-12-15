@@ -1,5 +1,6 @@
+import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -13,6 +14,18 @@ try {
     .filter((f) => f.endsWith('.tgz'))
     .map((f) => './' + f)
   if (files.length !== 4) throw Error('Expected four Gonja packages.')
+  for (const file of files) {
+    const extract = (path) =>
+      execFileSync('tar', ['-xOzf', file, 'package/' + path], { cwd, encoding: 'utf8' })
+    const json = extract('package.json')
+    assert.doesNotMatch(json, /workspace:/, file)
+    const manifest = JSON.parse(json)
+    for (const [name, version] of Object.entries(manifest.dependencies ?? {})) {
+      if (name.startsWith('@gonja/')) assert.equal(version, manifest.version, name)
+    }
+    assert.match(extract('dist/LICENSE'), /GNU GENERAL PUBLIC LICENSE/)
+    if (manifest.name === '@gonja/react') assert.match(extract('dist/index.js'), /^'use client'/)
+  }
   writeFileSync(
     join(cwd, 'package.json'),
     JSON.stringify({ name: 'gonja-consumer', type: 'module', private: true }),
@@ -26,35 +39,37 @@ try {
       '--ignore-scripts',
       ...files,
       'react@19',
+      'react-dom@19',
+      'pg@8',
+      '@types/pg@8',
       '@types/react@19',
       '@types/node@24',
       'typescript@5.9.3',
     ],
     options,
   )
-  writeFileSync(
-    join(cwd, 'usage.ts'),
-    `
-import { createClient } from '@gonja/ui/client'
-import { mountExplorer, type SelectedAsset } from '@gonja/ui'
-import { GonjaExplorer, GonjaPickerModal } from '@gonja/react'
-import { createElement } from 'react'
-import { createStorage, type Profile } from '@gonja/core'
-import { createHandler, withMetadataStore } from '@gonja/server'
-import { createSqliteStore } from '@gonja/server/sqlite'
-import { createPostgresStore } from '@gonja/server/postgres'
-
-const profiles: Profile[] = [{ id:'qa', region:'us-east-1', buckets:[{name:'private-vault'}] }]
-const storage = withMetadataStore(createStorage(profiles), {apply:async changes=>{}}, async error=>{})
-const store = await createSqliteStore(':memory:')
-const handler = createHandler({profiles,storage,store,resolveActor:async req=>({id:'user',permissions:['object:read']})})
-const client = createClient({baseUrl:'/api/gonja'})
-const dispose = mountExplorer(document.createElement('div'),client)
-const selected: SelectedAsset[] | null = await client.openPicker({accept:'image/*'})
-createElement(GonjaExplorer,{client})
-createElement(GonjaPickerModal,{client,open:true,onClose:assets=>{}})
-`,
+  execFileSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `
+    import { accessSync } from 'node:fs'
+    for (const pkg of ['core', 'server', 'ui', 'react']) {
+      const name = '@gonja/' + pkg
+      const { default: manifest } = await import(name + '/package.json', { with: { type: 'json' } })
+      for (const path of Object.keys(manifest.exports)) {
+        if (path.endsWith('.css') || path.endsWith('.json')) continue
+        await import(name + path.slice(1))
+      }
+    }
+    accessSync(new URL(import.meta.resolve('@gonja/ui/payload.css')))
+  `,
+    ],
+    options,
   )
+  console.log('Packed manifests, licenses, Node imports, React directive and CSS passed.')
+  copyFileSync('scripts/fixtures/consumer.ts', join(cwd, 'usage.ts'))
   execFileSync(
     process.execPath,
     [
@@ -69,21 +84,6 @@ createElement(GonjaPickerModal,{client,open:true,onClose:assets=>{}})
     ],
     options,
   )
-  for (const entry of [
-    'core',
-    'server',
-    'server/sqlite',
-    'server/postgres',
-    'ui',
-    'ui/client',
-    'react',
-  ]) {
-    execFileSync(
-      process.execPath,
-      ['--input-type=module', '-e', `await import('@gonja/${entry}')`],
-      options,
-    )
-  }
   console.log('Clean consumer imports and declarations passed.')
 } finally {
   rmSync(cwd, { force: true, recursive: true })
