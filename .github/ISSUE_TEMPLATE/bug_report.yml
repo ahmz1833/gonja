@@ -1,0 +1,48 @@
+name: Bug report
+description: Report a reproducible problem with Gonja
+title: '[Bug] '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use [private reporting](https://github.com/ahmz1833/gonja/security/advisories/new) for security issues. Remove secrets, signed URLs, share links, cookies and private object names from examples and screenshots.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected components
+      multiple: true
+      options:
+        - '@gonja/core'
+        - '@gonja/server'
+        - '@gonja/ui'
+        - '@gonja/react'
+        - Standalone
+        - Workbench
+        - Documentation
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package version, image tag or commit
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal example or steps using the local QA buckets.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include relevant Node.js, browser, OS, framework, storage provider and database versions.
