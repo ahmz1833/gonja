@@ -12,7 +12,7 @@ import {
   Upload,
   X,
 } from 'lucide-react'
-import { createClient, type GonjaClient, type Asset } from '@gonja/ui'
+import { createClient, type GonjaClient, type Locale, type SelectedAsset } from '@gonja/ui'
 import '@gonja/ui/payload.css'
 import { Brand, Library, useLocale } from '../../shared/frame.js'
 import './style.css'
@@ -23,16 +23,20 @@ function Harness({
   t,
   close,
   refresh,
+  pinned,
+  setPinned,
 }: {
   client: GonjaClient
   t: Strings
   close: () => void
   refresh: () => void
+  pinned?: Locale
+  setPinned: (locale?: Locale) => void
 }) {
   const [multiple, setMultiple] = useState(true)
   const [accept, setAccept] = useState('')
   const [result, setResult] = useState<string>('')
-  const [asset, setAsset] = useState<Asset>()
+  const [asset, setAsset] = useState<SelectedAsset>()
   const [progress, setProgress] = useState<number>()
   const abort = useRef<AbortController>(null)
   const file = useRef<HTMLInputElement>(null)
@@ -136,6 +140,15 @@ function Harness({
               />{' '}
               {t.multiple}
             </label>
+            <select
+              aria-label={t.explorerLocale}
+              value={pinned ?? ''}
+              onChange={(e) => setPinned((e.target.value || undefined) as Locale | undefined)}
+            >
+              <option value="">{t.followClient}</option>
+              <option value="en">{t.english}</option>
+              <option value="fa">{t.persian}</option>
+            </select>
           </div>
           <div className="actions">
             <button className="primary" onClick={() => run(pick)} disabled={busy}>
@@ -200,7 +213,9 @@ function Harness({
 }
 
 function App() {
-  const { locale, t, switcher } = useLocale()
+  const { locale, setLocale, t, switcher } = useLocale()
+  const [pinned, setPinned] = useState<Locale>()
+  const initialLocale = useRef(locale)
   const [role, setRole] = useState('super_admin')
   const [theme, setTheme] = useState('light')
   const [width, setWidth] = useState(0)
@@ -210,14 +225,27 @@ function App() {
     () =>
       createClient({
         baseUrl: '/api/gonja',
-        locale,
+        locale: initialLocale.current,
         headers: { 'x-gonja-role': role },
         multipartThreshold: 6 * 1024 ** 2,
         partSize: 5 * 1024 ** 2,
         themeRoot: document.body,
       }),
-    [locale, role],
+    [role],
   )
+  // A host language switch updates mounted surfaces in place instead of recreating the client.
+  useEffect(() => client.setLocale(locale), [client, locale])
+  useEffect(() => {
+    // The modal picker makes the header inert, so QA can still switch languages while it is open.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.altKey && event.shiftKey && event.code === 'KeyL') {
+        event.preventDefault()
+        setLocale((current) => (current === 'fa' ? 'en' : 'fa'))
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [setLocale])
   useEffect(() => {
     document.body.dataset.theme = theme
     document.body.classList.toggle('gonja-payload', theme === 'payload')
@@ -280,7 +308,7 @@ function App() {
             className={theme === 'payload' ? 'sample gonja-payload' : 'sample'}
             style={{ maxWidth: width || 'none' }}
           >
-            <Library client={client} key={revision} />
+            <Library client={client} locale={pinned} key={revision} />
           </div>
         </main>
         {panel && (
@@ -290,6 +318,8 @@ function App() {
             t={t}
             close={() => setPanel(false)}
             refresh={() => refresh((n) => n + 1)}
+            pinned={pinned}
+            setPinned={setPinned}
           />
         )}
       </div>

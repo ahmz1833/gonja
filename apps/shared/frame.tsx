@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Languages } from 'lucide-react'
-import { mountExplorer, type GonjaClient, type Locale } from '@gonja/ui'
+import type { GonjaClient, Locale } from '@gonja/ui'
+import { GonjaExplorer } from '@gonja/react'
 import { locales } from './locale.js'
 import './frame.css'
 
@@ -19,13 +20,14 @@ export function useLocale() {
       className="plain"
       aria-label={t.changeLocale}
       title={t.changeLocale}
+      aria-keyshortcuts="Alt+Shift+L"
       onClick={() => setLocale(locale === 'fa' ? 'en' : 'fa')}
     >
       <Languages size={17} />
       {locale === 'en' ? 'FA' : 'EN'}
     </button>
   )
-  return { locale, t, switcher }
+  return { locale, setLocale, t, switcher }
 }
 export function Brand({ label }: { label?: string }) {
   return (
@@ -36,8 +38,10 @@ export function Brand({ label }: { label?: string }) {
     </div>
   )
 }
-export function Library({ client }: { client: GonjaClient }) {
-  const root = useRef<HTMLDivElement>(null)
-  useEffect(() => mountExplorer(root.current!, client), [client])
-  return <div id="explorer" ref={root} />
+export function Library({ client, locale }: { client: GonjaClient; locale?: Locale }) {
+  return (
+    <div id="explorer">
+      <GonjaExplorer client={client} locale={locale} style={{ height: '100%', minHeight: 'inherit' }} />
+    </div>
+  )
 }

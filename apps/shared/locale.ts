@@ -43,6 +43,10 @@ const en = {
   roleManager: 'Asset manager',
   roleEditor: 'Editor',
   roleViewer: 'Viewer',
+  explorerLocale: 'Explorer language',
+  followClient: 'Follow client',
+  english: 'English',
+  persian: 'Persian',
 }
 const fa: Record<keyof typeof en, string> = {
   changeLocale: 'تغییر زبان',
@@ -89,5 +93,9 @@ const fa: Record<keyof typeof en, string> = {
   roleManager: 'مدیر فایل',
   roleEditor: 'ویراستار',
   roleViewer: 'بیننده',
+  explorerLocale: 'زبان مرورگر فایل',
+  followClient: 'هم‌زمان با کلاینت',
+  english: 'انگلیسی',
+  persian: 'فارسی',
 }
 export const locales = { en, fa }
