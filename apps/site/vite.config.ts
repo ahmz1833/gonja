@@ -53,7 +53,7 @@ function gonjaPages(): Plugin {
   return {
     name: 'gonja-site-pages',
     enforce: 'pre',
-    config(_user, { command }) {
+    config(_user, { command, isPreview }) {
       const input: Record<string, string> = {
         main: resolve(here, 'index.html'),
         demo: resolve(here, 'demo/index.html'),
@@ -61,7 +61,7 @@ function gonjaPages(): Plugin {
       for (const [file, slug] of virtualHtml) input['doc-' + slug] = file
       const envBase = process.env.SITE_BASE || process.env.BASE_PATH
       return {
-        base: normalizeBase(envBase || (command === 'build' ? PAGES_BASE : '/')),
+        base: normalizeBase(envBase || (command === 'build' || isPreview ? PAGES_BASE : '/')),
         build: { rollupOptions: { input } },
       }
     },
