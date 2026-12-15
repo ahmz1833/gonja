@@ -1,0 +1,20 @@
+{
+  "name": "@gonja/standalone",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@gonja/core": "workspace:*",
+    "@gonja/server": "workspace:*",
+    "@hono/node-server": "^2.1.13"
+  },
+  "devDependencies": {
+    "@gonja/ui": "workspace:*",
+    "lucide-react": "1.92.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "@gonja/react": "workspace:*"
+  },
+  "files": [
+    "dist"
+  ]
+}

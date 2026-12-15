@@ -1,0 +1,132 @@
+.account {
+  padding-inline: 14px 6px;
+  border-inline-start: 1px solid var(--rule);
+  font-size: 13px;
+}
+.sign-in {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 92px 20px 46px;
+  background: radial-gradient(ellipse at bottom, #e7e8fe, transparent 70%), #f7f8fc;
+}
+.auth-head {
+  position: absolute;
+  top: 26px;
+  inset-inline: 4%;
+  display: flex;
+  justify-content: space-between;
+}
+.sign-in form {
+  width: min(100%, 410px);
+  overflow: hidden;
+  border: 1px solid #dcddeb;
+  background: white;
+  border-radius: 21px;
+  box-shadow:
+    0 15px 55px #3233440c,
+    0 4px 12px #32334405;
+}
+.sign-in section {
+  padding: 30px 34px 36px;
+}
+h1 {
+  font-size: 24px;
+  font-weight: 670;
+  letter-spacing: -0.7px;
+}
+[dir='rtl'] h1 {
+  letter-spacing: 0;
+}
+.sign-in p {
+  font-size: 14px;
+  color: var(--dim);
+  margin: 5px 0 24px;
+}
+.sign-in label {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 17px;
+  font-size: 13px;
+  font-weight: 560;
+}
+.sign-in input {
+  width: 100%;
+  height: 42px;
+  font-size: 15px;
+}
+.sign-in .primary {
+  margin-top: 9px;
+  width: 100%;
+  height: 44px;
+  font-size: 14px;
+}
+[dir='rtl'] .primary svg {
+  transform: scaleX(-1);
+}
+[role='alert'] {
+  color: #b32636;
+  font-size: 13px;
+}
+.illustration {
+  display: grid;
+  place-items: center;
+  position: relative;
+  height: 144px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 70% 5%, #a9adff, transparent 66%),
+    linear-gradient(130deg, #342eaa, #6456eb);
+}
+.illustration:before {
+  position: absolute;
+  inset: -50%;
+  content: '';
+  transform: rotate(-30deg) skewX(30deg);
+  background:
+    linear-gradient(90deg, #ffffff24 1px, transparent 1px),
+    linear-gradient(#ffffff24 1px, transparent 1px);
+  background-size: 45px 45px;
+}
+.stack {
+  width: 104px;
+  height: 104px;
+  position: relative;
+}
+.stack i {
+  position: absolute;
+  inset: 0;
+  transform: translateY(22px) scaleY(0.53) rotate(45deg);
+  background: #6e63ff;
+  border: 2px solid #b7b4ff;
+  border-radius: 18px;
+  box-shadow:
+    7px 7px 0 #3925a0,
+    12px 12px 20px #2a166e4a;
+}
+.stack i:nth-child(2) {
+  transform: scaleY(0.53) rotate(45deg);
+  background: linear-gradient(120deg, #c9cfff, #837bff);
+  box-shadow:
+    7px 7px 0 #6e61fd,
+    15px 15px 25px #392baf94;
+}
+.stack i:nth-child(3) {
+  transform: translateY(-22px) scaleY(0.53) rotate(45deg);
+  background: linear-gradient(120deg, #fff, #e7eaff);
+  border-color: white;
+  box-shadow:
+    7px 7px 0 #b5b5fa,
+    15px 15px 25px #3526a781;
+}
+@media (max-width: 500px) {
+  .account {
+    display: none;
+  }
+  .sign-in section {
+    padding: 24px;
+  }
+  .illustration {
+    height: 126px;
+  }
+}
