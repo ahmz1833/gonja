@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { createHandler } from '@gonja/server'
+import { createHandler, createShareHandler } from '@gonja/server'
 import { getProfiles, getStore } from '../../shared/config.js'
 import { start } from '../../shared/http.js'
 import { createAuth } from './auth.js'
@@ -21,6 +21,15 @@ const api = createHandler({
   profiles,
   store,
   resolveActor: auth.resolveActor,
-  shareBaseUrl: origin + '/api/gonja/s',
+  shareBaseUrl: process.env.GONJA_SHARE_BASE_URL ?? origin + '/s',
 })
-await start({ name: 'standalone', auth, api, store, origin, hostname, port })
+await start({
+  name: 'standalone',
+  auth,
+  api,
+  share: createShareHandler(api),
+  store,
+  origin,
+  hostname,
+  port,
+})

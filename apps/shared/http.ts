@@ -10,6 +10,7 @@ interface Options {
   hostname: string
   store: StateStore
   api: (request: Request) => Promise<Response>
+  share?: (request: Request) => Promise<Response>
   auth?: {
     login: (request: Request, ip: string) => Promise<Response>
     logout: (request: Request) => Response
@@ -30,7 +31,7 @@ const types: Record<string, string> = {
   '.woff2': 'font/woff2',
   '.svg': 'image/svg+xml',
 }
-export async function start({ name, api, auth, origin, hostname, port, store }: Options) {
+export async function start({ name, api, share, auth, origin, hostname, port, store }: Options) {
   const url = new URL(origin)
   if (url.origin !== origin || !['http:', 'https:'].includes(url.protocol))
     throw Error('GONJA_ORIGIN must be an HTTP(S) origin without a trailing slash.')
@@ -54,6 +55,7 @@ export async function start({ name, api, auth, origin, hostname, port, store }: 
       if (auth && path === '/auth/login') return auth.login(req, ip)
       if (auth && path === '/auth/logout') return auth.logout(req)
     }
+    if (share && /^\/s\/[^/]+$/.test(path)) return share(req)
     if (path.startsWith('/api/gonja/')) return api(req)
     const key = path === '/' ? '/index.html' : path
     const body = files.get(key)
