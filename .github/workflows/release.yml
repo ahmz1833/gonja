@@ -63,6 +63,18 @@ jobs:
           bash scripts/publish-release.sh "$VERSION"
           echo "checksums=$(sha256sum dist/release/SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
+  pages:
+    name: Deploy release site
+    needs: publish
+    if: needs.publish.outputs.version != ''
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      release_ref: refs/tags/v${{ needs.publish.outputs.version }}
+
   npm:
     name: Publish packages to npm
     needs: publish

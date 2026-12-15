@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { docHtml, docPath, loadDocs, SLUGS } from './build/docs.ts'
 import { codeBlock, getHighlighter } from './build/markdown.ts'
-import { footer, head, header, type PageMeta, type Section } from './build/site.ts'
+import { footer, head, header, VERSION, type PageMeta, type Section } from './build/site.ts'
 import { snippets } from './build/snippets.ts'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
@@ -126,7 +126,7 @@ function gonjaPages(): Plugin {
             return codeBlock(hl, snippet.code, snippet)
           })
         }
-        return out.replaceAll('%BASE%', config.base)
+        return out.replaceAll('%BASE%', config.base).replaceAll('%VERSION%', VERSION)
       },
     },
   }

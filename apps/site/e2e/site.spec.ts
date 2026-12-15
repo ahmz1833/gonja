@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import ui from '@gonja/ui/package.json' with { type: 'json' }
 import { docPath, SLUGS } from '../build/docs.ts'
 
 const BASE = process.env.SITE_TEST_BASE ?? '/gonja/'
@@ -27,6 +28,11 @@ test.describe('Gonja site smoke suite', () => {
     expect(response?.status()).toBe(200)
     expect(new URL(page.url()).pathname).toBe(BASE)
 
+    const tag = 'v' + ui.version
+    await expect(page.locator('.version-pill')).toHaveText(tag)
+    const notes = page.locator('.hero .eyebrow')
+    await expect(notes).toHaveText(tag + ' release notes')
+    await expect(notes).toHaveAttribute('href', 'https://github.com/ahmz1833/gonja/releases/tag/' + tag)
     await expect(page.locator('#hero-title')).toContainText('Every bucket')
 
     // All internal header/footer links stay prefixed under BASE

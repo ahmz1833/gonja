@@ -32,13 +32,14 @@ The largest increment wins. Check squash titles, commit bodies and GitHub merge 
 2. Update public versions and move the highlights under `## Unreleased` into a dated changelog section. Include grouped commit links and, after the first release, a comparison link.
 3. Build from the frozen lockfile and pack with pnpm. Verify the compiled files, notices, identity and exact dependency versions. Create four tarballs, a ZIP containing the packages and installation guide, and `SHA256SUMS`.
 4. Push the release commit and annotated tag atomically, upload assets to a draft GitHub release, then mark it public.
-5. When enabled, the `npm` job checks the downloaded checksum file against the release job's digest, verifies the tarballs and checks every version against the public registry. It publishes core, server, UI and React in that order with lifecycle scripts disabled. It waits for matching SHA-512 integrity values.
-6. When enabled, the GHCR job builds the tagged standalone Dockerfile and pushes `ghcr.io/ahmz1833/gonja:X.Y.Z` and `ghcr.io/ahmz1833/gonja:latest` with [provenance and an SBOM](https://docs.docker.com/build/ci/github-actions/attestations/).
+5. Deploy GitHub Pages from the new tag. The site reads its displayed version from the core package and links to the corresponding release.
+6. When enabled, the `npm` job checks the downloaded checksum file against the release job's digest, verifies the tarballs and checks every version against the public registry. It publishes core, server, UI and React in that order with lifecycle scripts disabled. It waits for matching SHA-512 integrity values.
+7. When enabled, the GHCR job builds the tagged standalone Dockerfile and pushes `ghcr.io/ahmz1833/gonja:X.Y.Z` and `ghcr.io/ahmz1833/gonja:latest` with [provenance and an SBOM](https://docs.docker.com/build/ci/github-actions/attestations/).
 
 ## First release and repository setup
 
 - Allow GitHub Actions to push the release commit to main and create tags and releases. Check branch and tag rules before dispatch. Enable private vulnerability reporting for the security form.
-- Set **Settings → Pages → Source** to **GitHub Actions**. The site has a separate deployment workflow and uses the `github-pages` environment.
+- Set **Settings → Pages → Source** to **GitHub Actions**. The Pages workflow runs on pushes to main and is also called explicitly after a release. It uses the `github-pages` environment.
 - For container publication, allow the workflow to write packages and set the repository variable `GHCR_PUBLISH_ENABLED=true`. Check the package's repository access and visibility after the first push.
 - Confirm ownership of the `@gonja` npm scope. Leave `NPM_PUBLISH_ENABLED` unset or false until every package has a trusted publisher. Keep registry tokens out of the workflow.
 

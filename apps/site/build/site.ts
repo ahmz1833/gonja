@@ -1,9 +1,11 @@
+import core from '@gonja/core/package.json' with { type: 'json' }
+
 export const SITE_URL = (process.env.SITE_URL ?? 'https://ahmz1833.github.io/gonja/').replace(
   /\/?$/,
   '/',
 )
 export const REPO_URL = 'https://github.com/ahmz1833/gonja'
-export const VERSION = '0.1.0'
+export const VERSION = core.version
 
 export const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
