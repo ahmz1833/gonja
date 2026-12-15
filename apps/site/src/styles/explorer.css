@@ -1,0 +1,41 @@
+/*
+ * Theme tokens for the embedded explorer. They are plain --gonja-* custom properties, the same
+ * contract a host app uses, inherited through the Shadow DOM boundary.
+ */
+.gonja-surface,
+.hero-explorer,
+.demo-stage {
+  --gonja-font-sans: 'Inter Variable', 'Vazirmatn Variable', system-ui, sans-serif;
+  --gonja-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --gonja-accent: #5146e5;
+  --gonja-accent-hover: #4338ca;
+}
+
+:root[data-theme='dark'] .hero-explorer,
+.demo-stage[data-theme='dark'] {
+  --gonja-color-scheme: dark;
+  --gonja-bg: #12141d;
+  --gonja-surface: #1a1d29;
+  --gonja-surface-2: #232736;
+  --gonja-surface-3: #2e3346;
+  --gonja-border: #2f3346;
+  --gonja-border-strong: #474d65;
+  --gonja-fg: #f2f3ff;
+  --gonja-fg-2: #daddea;
+  --gonja-muted: #a8afc6;
+  --gonja-faint: #8a90a8;
+  --gonja-accent: #7468f0;
+  --gonja-accent-hover: #8a7ffa;
+  --gonja-accent-fg: #ffffff;
+  --gonja-accent-soft: #2d2a52;
+  --gonja-accent-ink: #c6bfff;
+  --gonja-danger: #f36570;
+  --gonja-danger-soft: #4a2a33;
+  --gonja-success: #5cd6b4;
+  --gonja-success-soft: #113f3a;
+  --gonja-warning: #f3be71;
+  --gonja-warning-soft: #47351e;
+  --gonja-overlay: rgb(8 9 20 / 0.66);
+  --gonja-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --gonja-shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.6);
+}

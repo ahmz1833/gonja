@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <!--@head-->
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body data-page="home">
+    <!--@header-->
+
+    <main id="main" tabindex="-1">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-bg" aria-hidden="true">
+          <div class="hero-grid"></div>
+          <div class="hero-glow"></div>
+        </div>
+        <div class="container hero-inner">
+          <a class="eyebrow" href="https://github.com/ahmz1833/gonja/releases">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>v0.1.0 — first public release</span>
+            <svg class="i" aria-hidden="true"><use href="#i-arrow" /></svg>
+          </a>
+          <h1 id="hero-title" class="hero-title">
+            Every bucket,<br /><span class="hero-accent">one cabinet.</span>
+          </h1>
+          <p class="hero-lede">
+            Gonja is an editor-agnostic S3 asset manager you embed in your own admin or run on its own.
+            Browse, upload, move, share and audit files on MinIO, ArvanCloud, AWS S3 and any
+            S3-compatible store, while file bytes travel straight between the browser and storage.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="%BASE%demo/">
+              <svg class="i" aria-hidden="true"><use href="#i-play" /></svg>
+              <span>Try the live demo</span>
+            </a>
+            <a class="btn btn-ghost" href="%BASE%docs/quick-start/">
+              <span>Read the quick start</span>
+              <svg class="i btn-arrow" aria-hidden="true"><use href="#i-arrow" /></svg>
+            </a>
+          </div>
+          <div class="install-line">
+            <span class="install-prompt" aria-hidden="true">$</span>
+            <code id="install-cmd">pnpm add @gonja/server @gonja/ui</code>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy-from="install-cmd"
+              aria-label="Copy install command"
+            >
+              <svg class="i copy-idle" aria-hidden="true"><use href="#i-copy" /></svg>
+              <svg class="i copy-done" aria-hidden="true"><use href="#i-check" /></svg>
+              <span class="copy-label">Copy</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="container">
+          <figure class="window" aria-labelledby="window-caption">
+            <div class="window-bar">
+              <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="window-url"
+                ><svg class="i" aria-hidden="true"><use href="#i-globe" /></svg
+                >admin.example.org/assets</span
+              >
+              <a class="window-open" href="%BASE%demo/"
+                >Open full demo<svg class="i" aria-hidden="true"><use href="#i-arrow" /></svg
+              ></a>
+            </div>
+            <div class="window-body">
+              <div id="hero-explorer" class="hero-explorer" data-state="idle">
+                <div class="explorer-skeleton" aria-hidden="true">
+                  <div class="sk-side"><i></i><i></i><i></i><i></i></div>
+                  <div class="sk-main">
+                    <div class="sk-bar"></div>
+                    <div class="sk-tiles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <figcaption id="window-caption" class="window-caption">
+              <span class="live-dot" aria-hidden="true"></span>
+              The real <code>@gonja/ui</code> explorer, running in your browser against an in-memory
+              mock. No S3, no server.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="stats" aria-label="Gonja at a glance">
+        <div class="container stats-grid">
+          <div class="stat">
+            <strong>4</strong><span>focused packages: core, server, ui, react</span>
+          </div>
+          <div class="stat"><strong>0</strong><span>file bytes proxied through your server</span></div>
+          <div class="stat">
+            <strong>11</strong><span>scoped permissions with prefix and bucket limits</span>
+          </div>
+          <div class="stat">
+            <strong>FA · EN</strong><span>bilingual UI with true RTL and LTR layouts</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="features" aria-labelledby="features-title">
+        <div class="container">
+          <header class="section-head">
+            <p class="kicker">What you get</p>
+            <h2 id="features-title">A complete asset workflow, not just an upload button.</h2>
+            <p class="section-lede">
+              Gonja covers the parts every CMS and admin rebuilds badly: direct uploads, safe renames,
+              links you can take back, and a record of who did what.
+            </p>
+          </header>
+          <div class="feature-grid">
+            <article class="feature feature-wide">
+              <div class="feature-icon">
+                <svg class="i" aria-hidden="true"><use href="#i-upload" /></svg>
+              </div>
+              <h3>Direct and multipart uploads</h3>
+              <p>
+                The server signs, the browser uploads. Files below the threshold use one presigned PUT;
+                larger files switch to parallel multipart parts with cancellation and cleanup.
+              </p>
+              <div class="upload-viz" aria-hidden="true">
+                <div class="uv-row">
+                  <span>Brand film.webm</span><b style="--p: 0.86"></b><em>86%</em>
+                </div>
+                <div class="uv-row"><span>Atrium.svg</span><b style="--p: 1"></b><em>Done</em></div>
+                <div class="uv-row">
+                  <span>Annual report.pdf</span><b style="--p: 0.41"></b><em>41%</em>
+                </div>
+              </div>
+            </article>
+            <article class="feature">
+              <div class="feature-icon">
+                <svg class="i" aria-hidden="true"><use href="#i-move" /></svg>
+              </div>
+              <h3>Safe rename and move</h3>
+              <p>
+                Copy, verify, then delete. Folder moves run in pages, report partial failures and never
+                overwrite a destination unless you ask.
+              </p>
+            </article>
+            <article class="feature">
+              <div class="feature-icon">
+                <svg class="i" aria-hidden="true"><use href="#i-link" /></svg>
+              </div>
+              <h3>Revocable share links</h3>
+              <p>
+                Links with expiry, download quotas and revocation, redeemed through your own route with a
+                short-lived redirect.
+              </p>
+            </article>
+            <article class="feature">
+              <div class="feature-icon">
+                <svg class="i" aria-hidden="true"><use href="#i-shield" /></svg>
+              </div>
+              <h3>RBAC and audit</h3>
+              <p>
+                Map your users to permissions, bucket and prefix scopes. Every operation is checked
+                server-side and written to the audit log.
+              </p>
+            </article>
+            <article class="feature">
+              <div class="feature-icon">
+                <svg class="i" aria-hidden="true"><use href="#i-languages" /></svg>
+              </div>
+              <h3>Bilingual, RTL-native</h3>
+              <p>
+                Persian and English with mirrored layouts, isolated LTR keys and URLs, and correct
+                Unicode filenames end to end.
+              </p>
+            </article>
+            <article class="feature">
+              <div class="feature-icon">
+                <svg class="i" aria-hidden="true"><use href="#i-palette" /></svg>
+              </div>
+              <h3>Themeable in Shadow DOM</h3>
+              <p>
+                Host styles cannot leak in. Your design tokens flow through <code>--gonja-*</code> custom
+                properties, with a ready bridge for Payload.
+              </p>
+            </article>
+            <article class="feature feature-wide">
+              <div class="feature-icon">
+                <svg class="i" aria-hidden="true"><use href="#i-plug" /></svg>
+              </div>
+              <h3>Editor-agnostic by design</h3>
+              <p>
+                An imperative client exposes <code>upload</code>, <code>openPicker</code> and
+                <code>resolveUrl</code>. Wire it to any rich-text editor, block editor or CMS media field
+                with a few lines, and keep the profile, bucket and key as your durable reference.
+              </p>
+              <div class="api-chips" aria-hidden="true">
+                <span>upload(file)</span><span>openPicker()</span><span>resolveUrl(asset)</span
+                ><span>request(action)</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-alt" id="architecture" aria-labelledby="arch-title">
+        <div class="container arch-layout">
+          <header class="section-head">
+            <p class="kicker">How it works</p>
+            <h2 id="arch-title">Your server decides. Storage does the heavy lifting.</h2>
+            <p class="section-lede">
+              Gonja's handler is a Web-standard <code>Request → Response</code> function. It
+              authenticates through your session, checks permissions and scopes, signs short-lived URLs
+              and records the audit trail. Bytes go directly between the browser and the bucket.
+            </p>
+            <ul class="check-list">
+              <li>Credentials and endpoints never reach the browser</li>
+              <li>Mounts in Next.js, Payload, Hono or any fetch-style server</li>
+              <li>Shares and audit in PostgreSQL, SQLite or memory</li>
+            </ul>
+          </header>
+          <div
+            class="arch-diagram"
+            role="img"
+            aria-label="The browser calls your host route for authorization and signing. The route talks to S3 and to a state store. The browser then uploads and downloads directly to and from S3 using presigned URLs."
+          >
+            <div class="arch-node arch-browser">
+              <svg class="i" aria-hidden="true"><use href="#i-browser" /></svg>
+              <div><strong>Browser</strong><span>@gonja/ui explorer · picker · client</span></div>
+            </div>
+            <div class="arch-link arch-link-v"><span>JSON actions</span></div>
+            <div class="arch-node arch-host">
+              <svg class="i" aria-hidden="true"><use href="#i-server" /></svg>
+              <div>
+                <strong>Your host route</strong
+                ><span>@gonja/server · auth · RBAC · audit · signing</span>
+              </div>
+            </div>
+            <div class="arch-row">
+              <div class="arch-node arch-store">
+                <svg class="i" aria-hidden="true"><use href="#i-database" /></svg>
+                <div><strong>State store</strong><span>shares · audit</span></div>
+              </div>
+              <div class="arch-node arch-s3">
+                <svg class="i" aria-hidden="true"><use href="#i-bucket" /></svg>
+                <div><strong>S3 storage</strong><span>MinIO · ArvanCloud · AWS</span></div>
+              </div>
+            </div>
+            <div class="arch-direct" aria-hidden="true">
+              <span>presigned PUT / GET, bytes go direct</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="quick-start" aria-labelledby="qs-title">
+        <div class="container">
+          <header class="section-head section-head-center">
+            <p class="kicker">Quick start</p>
+            <h2 id="qs-title">From zero to an asset library in three files.</h2>
+          </header>
+          <div class="tabs" data-tabs>
+            <div class="tab-list" role="tablist" aria-label="Quick start examples">
+              <button
+                type="button"
+                role="tab"
+                id="tab-server"
+                aria-controls="panel-server"
+                aria-selected="true"
+              >
+                Server
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-browser"
+                aria-controls="panel-browser"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                Browser
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-react"
+                aria-controls="panel-react"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                React
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-docker"
+                aria-controls="panel-docker"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                Docker
+              </button>
+            </div>
+            <div class="tab-panel" role="tabpanel" id="panel-server" aria-labelledby="tab-server">
+              <!--@code:server-->
+              <!--@code:route-->
+            </div>
+            <div
+              class="tab-panel"
+              role="tabpanel"
+              id="panel-browser"
+              aria-labelledby="tab-browser"
+              hidden
+            >
+              <!--@code:browser-->
+            </div>
+            <div class="tab-panel" role="tabpanel" id="panel-react" aria-labelledby="tab-react" hidden>
+              <!--@code:react-->
+            </div>
+            <div class="tab-panel" role="tabpanel" id="panel-docker" aria-labelledby="tab-docker" hidden>
+              <!--@code:docker-->
+            </div>
+          </div>
+          <p class="qs-more">
+            Full walkthroughs for <a href="%BASE%docs/nextjs/">Next.js</a>,
+            <a href="%BASE%docs/payload/">Payload CMS</a>, <a href="%BASE%docs/react/">React</a> and
+            <a href="%BASE%docs/vanilla/">plain JavaScript</a>.
+          </p>
+        </div>
+      </section>
+
+      <section class="section section-alt" id="providers" aria-labelledby="providers-title">
+        <div class="container">
+          <header class="section-head">
+            <p class="kicker">Storage</p>
+            <h2 id="providers-title">Bring the bucket you already have.</h2>
+            <p class="section-lede">
+              One profile per account, as many buckets as you like. Mix providers in the same
+              installation.
+            </p>
+          </header>
+          <div class="provider-grid">
+            <a class="provider" href="%BASE%docs/providers/#minio">
+              <strong>MinIO</strong>
+              <span
+                >Self-hosted, path-style. Split internal and public endpoints with
+                <code>presignEndpoint</code>.</span
+              >
+            </a>
+            <a class="provider" href="%BASE%docs/providers/#arvancloud">
+              <strong>ArvanCloud</strong>
+              <span
+                >Regional storage zones with your own CDN in front through
+                <code>publicBaseUrl</code>.</span
+              >
+            </a>
+            <a class="provider" href="%BASE%docs/providers/#aws-s3">
+              <strong>AWS S3</strong>
+              <span>Native endpoints and the SDK credential chain. No endpoint to configure.</span>
+            </a>
+            <a class="provider" href="%BASE%docs/providers/#other-s3-compatible-services">
+              <strong>Any S3-compatible</strong>
+              <span
+                >Custom endpoint, region and path style. Expose <code>ETag</code> in CORS and go.</span
+              >
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="embed" aria-labelledby="embed-title">
+        <div class="container">
+          <header class="section-head">
+            <p class="kicker">Embed anywhere</p>
+            <h2 id="embed-title">Lives inside your admin, or stands on its own.</h2>
+          </header>
+          <div class="embed-grid">
+            <a class="embed-card" href="%BASE%docs/nextjs/">
+              <span class="embed-tag">Framework</span>
+              <strong>Next.js App Router</strong>
+              <span>Catch-all route, a share route at <code>/s/[token]</code>, Node runtime.</span>
+              <svg class="i embed-arrow" aria-hidden="true"><use href="#i-arrow" /></svg>
+            </a>
+            <a class="embed-card" href="%BASE%docs/payload/">
+              <span class="embed-tag">CMS</span>
+              <strong>Payload CMS v3</strong>
+              <span
+                >A custom admin view at <code>/admin/assets</code> that follows Payload's theme and
+                language.</span
+              >
+              <svg class="i embed-arrow" aria-hidden="true"><use href="#i-arrow" /></svg>
+            </a>
+            <a class="embed-card" href="%BASE%docs/client/">
+              <span class="embed-tag">Editors</span>
+              <strong>Any editor or media field</strong>
+              <span>Bridge the imperative client to an editor asset adapter or a CMS media field.</span>
+              <svg class="i embed-arrow" aria-hidden="true"><use href="#i-arrow" /></svg>
+            </a>
+            <a class="embed-card" href="%BASE%docs/deployment/">
+              <span class="embed-tag">Operations</span>
+              <strong>Standalone Docker</strong>
+              <span
+                >A single-operator app with SQLite or PostgreSQL, ready for Compose and Kubernetes.</span
+              >
+              <svg class="i embed-arrow" aria-hidden="true"><use href="#i-arrow" /></svg>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="cta" aria-labelledby="cta-title">
+        <div class="container cta-inner">
+          <svg class="cta-mark" aria-hidden="true"><use href="#i-mark" /></svg>
+          <h2 id="cta-title">Open the cabinet.</h2>
+          <p>Click around the real explorer, then wire it into your own app in an afternoon.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="%BASE%demo/"
+              ><span>Open the live demo</span
+              ><svg class="i btn-arrow" aria-hidden="true"><use href="#i-arrow" /></svg
+            ></a>
+            <a class="btn btn-ghost" href="https://github.com/ahmz1833/gonja"
+              ><svg class="i" aria-hidden="true"><use href="#i-github" /></svg
+              ><span>Star on GitHub</span></a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!--@footer-->
+  </body>
+</html>

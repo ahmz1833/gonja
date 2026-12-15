@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <!--@head-->
+    <script type="module" src="/src/demo/main.ts"></script>
+  </head>
+  <body data-page="demo">
+    <!--@header-->
+
+    <main id="main" class="demo-page" tabindex="-1">
+      <div class="container">
+        <header class="demo-head">
+          <div>
+            <p class="kicker">Live demo</p>
+            <h1>The real explorer, in your browser.</h1>
+            <p class="demo-lede">
+              This page mounts the actual <code>@gonja/ui</code> explorer and picker. A mock client
+              answers every request from memory with blob and data URLs. Upload, rename, move, share and
+              change policies freely. Nothing leaves this tab, and a reload starts fresh.
+            </p>
+          </div>
+          <p class="demo-badge" role="note">
+            <svg class="i" aria-hidden="true"><use href="#i-info" /></svg>
+            <span><strong>In-browser demo.</strong> No real S3 and no server.</span>
+          </p>
+        </header>
+
+        <div class="demo-toolbar" role="group" aria-label="Demo settings">
+          <div class="seg" role="radiogroup" aria-label="Interface language">
+            <span class="seg-label" id="lbl-locale">Language</span>
+            <button type="button" role="radio" data-locale="en" aria-checked="true">English</button>
+            <button type="button" role="radio" data-locale="fa" aria-checked="false">Persian</button>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Explorer theme">
+            <span class="seg-label">Theme</span>
+            <button type="button" role="radio" data-demo-theme="light" aria-checked="true">Light</button>
+            <button type="button" role="radio" data-demo-theme="dark" aria-checked="false">Dark</button>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Container width">
+            <span class="seg-label">Width</span>
+            <button type="button" role="radio" data-width="wide" aria-checked="true">Wide</button>
+            <button type="button" role="radio" data-width="narrow" aria-checked="false">
+              Narrow 380px
+            </button>
+          </div>
+          <div class="demo-actions">
+            <button type="button" class="btn btn-small btn-primary" id="open-picker">
+              <svg class="i" aria-hidden="true"><use href="#i-layers" /></svg><span>Open picker</span>
+            </button>
+            <label class="btn btn-small btn-ghost file-btn">
+              <svg class="i" aria-hidden="true"><use href="#i-upload" /></svg
+              ><span>client.upload()</span>
+              <input type="file" id="client-upload" class="sr-only" />
+            </label>
+            <button type="button" class="btn btn-small btn-ghost" id="reset-demo">Reset data</button>
+          </div>
+        </div>
+
+        <div class="demo-layout">
+          <div class="demo-stage" id="demo-stage" data-theme="light" data-width="wide">
+            <div class="demo-frame">
+              <div
+                id="demo-explorer"
+                class="demo-explorer"
+                data-state="loading"
+                aria-label="Gonja explorer demo"
+              ></div>
+            </div>
+          </div>
+          <aside class="demo-panel" aria-labelledby="output-title">
+            <div class="panel-head">
+              <h2 id="output-title">Client output</h2>
+              <button type="button" class="link-btn" id="clear-output">Clear</button>
+            </div>
+            <p class="panel-hint" id="output-hint">
+              Open the picker or upload through <code>client.upload()</code>. The result and an
+              editor-style asset mapping appear here.
+            </p>
+            <div id="output" class="output" aria-live="polite"></div>
+          </aside>
+        </div>
+
+        <section class="demo-notes" aria-labelledby="notes-title">
+          <h2 id="notes-title">What this demo wires up</h2>
+          <div class="notes-grid">
+            <div>
+              <h3>A mock <code>GonjaClient</code></h3>
+              <p>
+                <code>request(action, input)</code> implements session, list, stat, preview, rename and
+                move, folders, delete, metadata edits, public and signed URLs, shares, audit and policy
+                previews in memory.
+              </p>
+            </div>
+            <div>
+              <h3>Real components</h3>
+              <p>
+                The explorer comes from <code>mountExplorer()</code> and the picker from
+                <code>openPicker()</code>, the same exports your app imports. Nothing here is a
+                screenshot.
+              </p>
+            </div>
+            <div>
+              <h3>Editor bridge</h3>
+              <p>
+                Picks are mapped to <code>{ url, key, mimeType, sizeBytes }</code>, the shape an editor
+                asset adapter expects. See the <a href="%BASE%docs/client/">imperative client guide</a>.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!--@footer-->
+  </body>
+</html>
