@@ -308,8 +308,10 @@ button.crumb:hover { background: var(--c-surface-2); color: var(--c-fg); }
 .card-media { position: relative; aspect-ratio: 4 / 3; background: var(--c-surface-2); border-bottom: 1px solid var(--c-border); overflow: hidden; }
 .card-body { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 11px; min-width: 0; }
 .card-name { font-weight: 550; font-size: 13.5px; color: var(--c-fg); line-height: 1.35; align-self: flex-start; max-width: 100%; }
-.card-meta .date { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card-meta { display: flex; gap: 6px; font-size: 12px; color: var(--c-muted); }
+.card-meta { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 12px; color: var(--c-muted); }
+.card-meta > span:first-child { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-meta .date { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-meta [aria-hidden="true"] { flex: none; }
 .card-check, .tile-check {
   position: absolute; inset-block-start: 8px; inset-inline-start: 8px; z-index: 2; opacity: 0; transition: opacity .12s;
 }
@@ -383,8 +385,8 @@ button.crumb:hover { background: var(--c-surface-2); color: var(--c-fg); }
 [dir="rtl"] .table tbody tr.active:not(.selected) { box-shadow: inset -3px 0 0 var(--c-accent); }
 .table tbody tr.disabled { opacity: .45; }
 .table .col-check { width: 44px; padding-inline-end: 0; }
-.table .col-size { width: 110px; color: var(--c-muted); }
-.table .col-date { width: 170px; color: var(--c-muted); }
+.table .col-size { width: 110px; color: var(--c-muted); white-space: nowrap; }
+.table .col-date { width: 170px; color: var(--c-muted); white-space: nowrap; }
 .table .col-type { width: 150px; color: var(--c-muted); }
 .table .col-actions { width: 52px; text-align: end; }
 .row-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
