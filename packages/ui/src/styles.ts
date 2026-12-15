@@ -107,6 +107,8 @@ svg { flex: none; display: block; }
 @keyframes slide-end { from { opacity: 0; transform: translateX(16px); } }
 [dir="rtl"] { --slide: -16px; }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+/* Off-canvas panels would sweep across the surface while the direction flips. */
+.shell[data-switching] *, .shell[data-switching] *::before, .shell[data-switching] *::after { transition: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
 
 /* ---------- App frame ---------- */
@@ -718,6 +720,9 @@ button.chip[aria-pressed="true"] { background: var(--c-accent-soft); color: var(
 @media (max-width: 640px) {
   .picker-overlay { padding: 0; }
   .picker-dialog { width: 100%; height: 100%; border-radius: 0; }
+  .picker-foot { flex-wrap: wrap; padding: 10px 12px; }
+  .picker-foot .summary { flex: 1 1 100%; }
+  .picker-foot > .btn { flex: 1 1 0; }
   .overlay { padding: 12px; align-items: end; }
   .dialog { width: 100%; max-height: 92vh; }
 }

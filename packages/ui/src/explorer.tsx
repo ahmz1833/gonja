@@ -52,7 +52,13 @@ function createShell(host: HTMLElement) {
 }
 
 function applyLocale(shell: HTMLElement, locale: Locale) {
-  shell.setAttribute('dir', locale === 'fa' ? 'rtl' : 'ltr')
+  const dir = locale === 'fa' ? 'rtl' : 'ltr'
+  const previous = shell.getAttribute('dir')
+  if (previous && previous !== dir) {
+    shell.setAttribute('data-switching', '')
+    requestAnimationFrame(() => requestAnimationFrame(() => shell.removeAttribute('data-switching')))
+  }
+  shell.setAttribute('dir', dir)
   shell.setAttribute('lang', locale)
 }
 
