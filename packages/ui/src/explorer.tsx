@@ -215,6 +215,7 @@ function PickerShell({
 }) {
   const { t } = useMemo(() => createI18n(locale), [locale])
   const separator = t('separator')
+  const [acceptedOnly, setAcceptedOnly] = useState(true)
   const [picked, setPicked] = useState<Map<string, Asset>>(new Map())
   const dialog = useRef<HTMLDialogElement>(null)
   const multiple = !!options.multiple
@@ -232,11 +233,13 @@ function PickerShell({
     () => ({
       multiple,
       accept,
+      acceptedOnly,
+      setAcceptedOnly,
       picked,
       setPicked,
       confirm: (assets: Asset[]) => onDone(assets),
     }),
-    [multiple, accept, picked],
+    [multiple, accept, acceptedOnly, picked],
   )
 
   const onKeyDown = (event: KeyboardEvent) => {

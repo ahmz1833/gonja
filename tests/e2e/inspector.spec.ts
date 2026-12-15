@@ -180,3 +180,44 @@ test('a dark details pane leaves room for a working selection toolbar', async ({
   await expect(page.locator('#explorer tbody tr')).toHaveCount(1)
   await expect(page.locator('#explorer tbody tr')).toContainText('Campaign notes.md')
 })
+
+test('switching buckets drops old files and details before the new list arrives', async ({ page }) => {
+  await page.goto('/')
+  const file = card(page, 'Campaign notes.md')
+  await file.click()
+  await expect(inspector(page).locator('.preview pre')).toContainText('Launch assets')
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/gonja/list', async (route) => {
+    await gate
+    await route.continue()
+  })
+  const loading = page.waitForRequest('**/api/gonja/list')
+  await page.getByRole('button', { name: 'private-vault', exact: true }).click()
+  await loading
+  try {
+    await expect(file).toHaveCount(0)
+    await expect(inspector(page)).toHaveCount(0)
+  } finally {
+    release()
+  }
+  await expect(card(page, 'Confidential.txt')).toBeVisible()
+  await expect(inspector(page)).toHaveCount(0)
+})
+
+test('search removes hidden files from the selection and details', async ({ page }) => {
+  await page.goto('/')
+  await card(page, 'Campaign notes.md').click()
+  await page.getByRole('checkbox', { name: 'Select Campaign notes.md' }).click()
+  await expect(page.getByRole('toolbar')).toBeVisible()
+  await page.getByRole('searchbox').fill('Alpine')
+  await expect(card(page, 'Campaign notes.md')).toHaveCount(0)
+  await expect(card(page, 'Alpine sunrise.svg')).toBeVisible()
+  await expect(page.getByRole('toolbar')).toHaveCount(0)
+  await expect(inspector(page)).toHaveCount(0)
+  await page.getByRole('searchbox').clear()
+  await expect(card(page, 'Campaign notes.md')).toBeVisible()
+  await expect(page.getByRole('toolbar')).toHaveCount(0)
+})

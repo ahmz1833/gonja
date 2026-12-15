@@ -1,5 +1,13 @@
 import { Fragment } from 'preact'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type StateUpdater,
+} from 'preact/hooks'
 import {
   ArrowDown,
   ArrowUp,
@@ -58,13 +66,15 @@ export interface PickState {
   multiple: boolean
   accept?: string
   picked: Map<string, Asset>
-  setPicked: (next: Map<string, Asset>) => void
+  setPicked: (next: StateUpdater<Map<string, Asset>>) => void
+  acceptedOnly: boolean
+  setAcceptedOnly: (next: boolean) => void
   confirm: (assets: Asset[]) => void
 }
 
 interface ListState extends Listing {
   loading: boolean
-  loadingMore: boolean
+  more: 'idle' | 'loading' | 'failed'
   error: string | null
 }
 const EMPTY: ListState = {
@@ -72,7 +82,7 @@ const EMPTY: ListState = {
   files: [],
   cursor: undefined,
   loading: true,
-  loadingMore: false,
+  more: 'idle',
   error: null,
 }
 const PAGE = 120
@@ -114,7 +124,7 @@ export function FilesView({
   const [anchor, setAnchor] = useState<string | null>(null)
   const [inspected, setInspected] = useState<Inspected>(null)
   const [dragDepth, setDragDepth] = useState(0)
-  const [acceptedOnly, setAcceptedOnly] = useState(true)
+  const acceptedOnly = pick?.acceptedOnly
   const fileInput = useRef<HTMLInputElement>(null)
   const sentinel = useRef<HTMLDivElement>(null)
   const requestId = useRef(0)
@@ -123,17 +133,6 @@ export function FilesView({
   const canUpload = can('object:upload') && !virtualRoot
   const canMutate = can('object:mutate')
   const canDelete = can('object:delete')
-
-  // Reset view state when the folder changes.
-  useEffect(() => {
-    setSearchInput('')
-    setQuery('')
-    setSelected(new Set())
-    setAnchor(null)
-    setInspected((current) =>
-      current?.type === 'file' && parentPrefix(current.asset.key) === prefix ? current : null,
-    )
-  }, [prefix, location.profileId, location.bucket])
 
   useEffect(() => {
     const handle = setTimeout(() => setQuery(searchInput.trim()), 280)
@@ -163,25 +162,35 @@ export function FilesView({
         controller.signal,
       )
       .then((listing) => {
-        if (id === requestId.current)
-          setList({ ...listing, loading: false, loadingMore: false, error: null })
+        if (id !== requestId.current) return
+        const visible = new Set([...listing.folders, ...listing.files.map((file) => file.key)])
+        setSelected((prev) => (prev.size ? new Set([...prev].filter((key) => visible.has(key))) : prev))
+        setAnchor((key) => (key && visible.has(key) ? key : null))
+        setInspected((current) => {
+          if (!current) return null
+          return visible.has(current.type === 'file' ? current.asset.key : current.key) ? current : null
+        })
+        setList({ ...listing, loading: false, more: 'idle', error: null })
       })
       .catch((error) => {
         const info = errorInfo(error)
-        if (id === requestId.current && !info.aborted)
-          setList({
-            ...EMPTY,
-            loading: false,
-            error: info.status === 403 ? t('forbidden') : info.message,
-          })
+        if (id !== requestId.current || info.aborted) return
+        setSelected(new Set())
+        setAnchor(null)
+        setInspected(null)
+        setList({
+          ...EMPTY,
+          loading: false,
+          error: info.status === 403 ? t('forbidden') : info.message,
+        })
       })
     return () => controller.abort()
   }, [location.profileId, location.bucket, prefix, query, prefs.sort, prefs.order, nonce, virtualRoot])
 
   const loadMore = useCallback(async () => {
-    if (!list.cursor || list.loadingMore || list.loading) return
+    if (!list.cursor || list.more === 'loading' || list.loading) return
     const id = requestId.current
-    setList((previous) => ({ ...previous, loadingMore: true }))
+    setList((previous) => ({ ...previous, more: 'loading' }))
     try {
       const next = await client.request('list', {
         ...location,
@@ -195,7 +204,7 @@ export function FilesView({
       if (id !== requestId.current) return
       setList((previous) => ({
         ...previous,
-        loadingMore: false,
+        more: 'idle',
         cursor: next.cursor,
         folders: [
           ...previous.folders,
@@ -208,16 +217,23 @@ export function FilesView({
       }))
     } catch (error) {
       if (id === requestId.current) {
-        setList((previous) => ({ ...previous, loadingMore: false }))
+        setList((previous) => ({ ...previous, more: 'failed' }))
         toast(errorInfo(error).message, 'error')
       }
     }
-  }, [list.cursor, list.loadingMore, list.loading, location, prefix, query, prefs])
+  }, [list.cursor, list.more, list.loading, location, prefix, query, prefs])
 
   // Infinite scroll.
   useEffect(() => {
     const element = sentinel.current
-    if (!element || !list.cursor || typeof IntersectionObserver === 'undefined') return
+    if (
+      !element ||
+      !list.cursor ||
+      list.loading ||
+      list.more !== 'idle' ||
+      typeof IntersectionObserver === 'undefined'
+    )
+      return
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) void loadMore()
@@ -226,10 +242,10 @@ export function FilesView({
     )
     observer.observe(element)
     return () => observer.disconnect()
-  }, [list.cursor, loadMore])
+  }, [list.cursor, list.loading, list.more, loadMore])
 
   // Show finished uploads without a full reload.
-  useEffect(
+  useLayoutEffect(
     () =>
       queue.onComplete((asset) => {
         if (asset.profileId !== location.profileId || asset.bucket !== location.bucket) return
@@ -240,12 +256,23 @@ export function FilesView({
           })
         }
         if (pick && matchesAccept(asset, pick.accept)) {
-          const next = new Map(pick.multiple ? pick.picked : [])
-          next.set(pickId(asset), asset)
-          pick.setPicked(next)
+          pick.setPicked((previous) => {
+            const next = new Map(pick.multiple ? previous : [])
+            next.set(pickId(asset), asset)
+            return next
+          })
         }
       }),
-    [queue, location.profileId, location.bucket, prefix, query, pick?.picked, pick?.multiple],
+    [
+      queue,
+      location.profileId,
+      location.bucket,
+      prefix,
+      query,
+      pick?.setPicked,
+      pick?.accept,
+      pick?.multiple,
+    ],
   )
 
   const visibleFiles = useMemo(
@@ -1088,7 +1115,7 @@ export function FilesView({
                   type="button"
                   class="chip"
                   aria-pressed={acceptedOnly}
-                  onClick={() => setAcceptedOnly(!acceptedOnly)}
+                  onClick={() => pick.setAcceptedOnly(!acceptedOnly)}
                 >
                   {t('acceptedOnly')}
                 </button>
@@ -1190,9 +1217,14 @@ export function FilesView({
           )}
           {list.cursor && !list.error && (
             <div class="load-more" ref={sentinel}>
-              <button type="button" class="btn" onClick={loadMore} disabled={list.loadingMore}>
-                {list.loadingMore && <Spinner size={15} />}
-                {t('loadMore')}
+              <button
+                type="button"
+                class="btn"
+                onClick={loadMore}
+                disabled={list.loading || list.more === 'loading'}
+              >
+                {list.more === 'loading' && <Spinner size={15} />}
+                {list.more === 'failed' ? t('retry') : t('loadMore')}
               </button>
             </div>
           )}

@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test'
+import { remove, unique } from './helpers.js'
 
 async function expectSelection(box: Locator, state: 'false' | 'mixed' | 'true') {
   await expect(box).toHaveAttribute('aria-checked', state)
@@ -57,4 +58,41 @@ test('the multi-picker toggles eligible rows and keeps choices from other folder
   await picker.getByRole('button', { name: 'public-assets', exact: true }).last().click()
   await expectSelection(header, 'mixed')
   await expectSelection(choices.first(), 'true')
+})
+
+test('multi-picker keeps all uploads when the confirmations arrive together', async ({ page }) => {
+  const keys = [unique() + '.txt', unique() + '.txt', unique() + '.txt']
+  await page.addInitScript((count) => {
+    const original = window.fetch
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    window.fetch = async (...args) => {
+      const response = await original(...args)
+      if (response.url.endsWith('/api/gonja/confirmUpload')) {
+        const body = await response.json()
+        response.json = async () => body
+        if (--count === 0) release()
+        await gate
+      }
+      return response
+    }
+  }, keys.length)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Client API' }).click()
+  await page.locator('aside.panel').getByRole('button', { name: 'Open picker' }).click()
+  const picker = page.getByRole('dialog')
+  await expect(picker.getByText('Campaign notes.md', { exact: true })).toBeVisible()
+  try {
+    await picker
+      .locator('input[type=file]')
+      .setInputFiles(keys.map((name) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(name) })))
+    for (const name of keys)
+      await expect(picker.locator('.card').filter({ hasText: name })).toBeVisible()
+    await picker.getByRole('button', { name: 'Select 3 files' }).click()
+    for (const name of keys) await expect(page.getByTestId('client-result')).toContainText(name)
+  } finally {
+    await remove(page, ...keys)
+  }
 })

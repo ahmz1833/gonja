@@ -122,7 +122,8 @@ export function extension(name: string): string {
 export function mimeOf(asset: Pick<Asset, 'key' | 'contentType'>): string {
   const type = asset.contentType?.split(';')[0]?.trim().toLowerCase()
   if (type && type !== 'application/octet-stream' && type !== 'binary/octet-stream') return type
-  return EXT_MIME[extension(asset.key)] ?? type ?? ''
+  const ext = extension(asset.key)
+  return Object.hasOwn(EXT_MIME, ext) ? EXT_MIME[ext]! : (type ?? '')
 }
 
 export function kindOf(asset: Pick<Asset, 'key' | 'contentType'>): Kind {

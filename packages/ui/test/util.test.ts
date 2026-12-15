@@ -102,3 +102,9 @@ describe('i18n', () => {
     expect(keys(block('fa'))).toEqual(keys(block('en')))
   })
 })
+
+it.each(['constructor', '__proto__'])('treats .%s as an unknown extension', (ext) => {
+  const file = { key: 'example.' + ext }
+  expect(kindOf(file)).toBe('other')
+  expect(matchesAccept(file, 'image/*')).toBe(false)
+})

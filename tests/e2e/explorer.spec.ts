@@ -145,3 +145,26 @@ test('picker returns normalized selections, filters by MIME and resolves cancell
   await page.keyboard.press('Escape')
   await expect(result).toHaveText('null')
 })
+
+test('infinite scroll waits for a manual retry after a failed page', async ({ page }) => {
+  let attempts = 0
+  await page.route('**/api/gonja/list', (route) => {
+    if (!route.request().postDataJSON().cursor) {
+      return route.fulfill({ json: { folders: ['First/'], files: [], cursor: 'next-page' } })
+    }
+    if (++attempts === 1) {
+      return route.fulfill({ status: 503, json: { error: { code: 'BUSY', message: 'Storage busy' } } })
+    }
+    return route.fulfill({ json: { folders: ['Second/'], files: [] } })
+  })
+  await page.goto('/')
+  await expect(page.getByText('Storage busy', { exact: true })).toBeVisible()
+  const retry = page.locator('#explorer .load-more').getByRole('button', { name: 'Retry' })
+  await expect(retry).toBeEnabled()
+  await page.getByRole('button', { name: 'List', exact: true }).click()
+  await expect(item(page, 'First')).toBeVisible()
+  expect(attempts).toBe(1)
+  await retry.click()
+  await expect(item(page, 'Second')).toBeVisible()
+  expect(attempts).toBe(2)
+})

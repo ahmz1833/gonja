@@ -417,6 +417,7 @@ export function App({ client, mode, locale, options, shadow, pick }: AppProps) {
           {showSidebar && <div class="scrim" onClick={() => setNavOpen(false)} />}
           {activeView === 'files' ? (
             <FilesView
+              key={JSON.stringify([location!.profileId, location!.bucket, prefix])}
               prefix={prefix}
               setPrefix={(next) => {
                 setPrefix(next)

@@ -3,6 +3,10 @@
 ## Unreleased
 
 - Show an empty checkbox when nothing is selected. The picker now tracks partial and full selection in the current folder and preserves choices in other folders.
+- Clear the previous folder’s files and details immediately on navigation. Search and refresh now remove hidden items from explorer selections.
+- Keep every matching upload selected in the multi-file picker when several uploads finish together.
+- Keep loaded files visible and offer a manual retry if infinite scroll fails to fetch the next page.
+- Handle unfamiliar file extensions such as `.constructor` and `.__proto__` without crashing the explorer.
 
 ## [v0.1.0](https://github.com/ahmz1833/gonja/releases/tag/v0.1.0) — 2026-12-15
 
