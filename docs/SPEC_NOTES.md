@@ -1,3 +1,5 @@
+> Historical, non-binding design notes. See [Gonja contracts](./CONTRACTS.md) for the current implementation.
+
 # Architectural, Security & Execution Notes (Suggested, Non-Binding)
 
 > **Note to Agent:** This document outlines a vetted architecture and known S3/integration pitfalls. Treat it as a baseline—challenge, simplify, or replace any detail if you have a cleaner or more robust design.
