@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep folder icons visible on hover, keyboard focus and selection. Folder checkboxes now sit beside the actions menu.
+
 ## [v0.1.1](https://github.com/ahmz1833/gonja/releases/tag/v0.1.1) — 2026-12-15
 
 - Show an empty checkbox when nothing is selected. The picker now tracks partial and full selection in the current folder and preserves choices in other folders.

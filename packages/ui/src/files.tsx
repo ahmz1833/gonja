@@ -650,15 +650,6 @@ export function FilesView({
             if (event.key === 'Enter') openFolder(key)
           }}
         />
-        {!pick && !virtualRoot && (canMutate || canDelete) && (
-          <span class="tile-check" style={{ position: 'relative', zIndex: 2 }}>
-            <Checkbox
-              checked={isSel}
-              label={t('selectItem', { name: label })}
-              onChange={() => toggle(key)}
-            />
-          </span>
-        )}
         <div class="folder-icon">
           <Folder size={18} strokeWidth={1.75} aria-hidden="true" />
         </div>
@@ -667,7 +658,14 @@ export function FilesView({
         ) : (
           <Name class="name truncate">{label}</Name>
         )}
-        <div class="tile-actions" style={{ position: 'relative', zIndex: 2 }}>
+        <div class="tile-actions">
+          {!pick && !virtualRoot && (canMutate || canDelete) && (
+            <Checkbox
+              checked={isSel}
+              label={t('selectItem', { name: label })}
+              onChange={() => toggle(key)}
+            />
+          )}
           <IconButton
             icon={Ellipsis}
             label={t('more')}

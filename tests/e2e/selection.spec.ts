@@ -12,12 +12,51 @@ async function expectSelection(box: Locator, state: 'false' | 'mixed' | 'true') 
   }
 }
 
+for (const narrow of [false, true]) {
+  test(`folder icons stay in place during hover, focus and selection in ${narrow ? 'narrow RTL' : 'wide LTR'} grids`, async ({
+    page,
+  }) => {
+    await page.goto('/')
+    const explorer = page.locator('#explorer')
+    if (narrow) {
+      await page.getByRole('button', { name: 'Mobile' }).click()
+      await page.getByRole('button', { name: 'Switch language' }).click()
+      await expect(explorer.locator('.shell')).toHaveAttribute('dir', 'rtl')
+    }
+    const folder = explorer.locator('.folder-tile').filter({ hasText: 'public' })
+    const icon = folder.locator('.folder-icon svg')
+    const name = folder.locator('.name')
+    const check = folder.getByRole('checkbox')
+    const open = folder.getByRole('button', { name: 'public', exact: true })
+    await expect(icon).toBeVisible()
+    await page.mouse.move(0, 0)
+    await page.evaluate(() => document.fonts.ready)
+    const placement = () => Promise.all([icon.boundingBox(), name.boundingBox()])
+    const before = await placement()
+    await folder.hover()
+    await expect(icon).toBeVisible()
+    await expect(folder.locator('.tile-actions')).toHaveCSS('opacity', '1')
+    expect(await placement()).toEqual(before)
+    await check.click()
+    await expectSelection(check, 'true')
+    await page.mouse.move(0, 0)
+    await expect(icon).toBeVisible()
+    expect(await placement()).toEqual(before)
+    await check.press('Space')
+    await expectSelection(check, 'false')
+    await open.focus()
+    await expect(icon).toBeVisible()
+    await page.keyboard.press('Tab')
+    await expect(check).toBeFocused()
+    await expect(icon).toBeVisible()
+    await open.click()
+    await expect(explorer.getByText('Welcome.txt', { exact: true })).toBeVisible()
+  })
+}
+
 test('the header checkbox stays empty until a row is selected in either language', async ({ page }) => {
   await page.goto('/')
   const explorer = page.locator('#explorer')
-  const folder = explorer.locator('.folder-tile').filter({ hasText: 'Design' })
-  await folder.hover()
-  await expect(folder.getByRole('checkbox')).toBeVisible()
   await page.getByRole('button', { name: 'List', exact: true }).click()
   const header = explorer.locator('thead').getByRole('checkbox')
   const rows = explorer.locator('tbody').getByRole('checkbox')
