@@ -6,6 +6,7 @@ for (const app of ['standalone', 'workbench']) {
   const out = dir + '/dist'
   await rm(out, { force: true, recursive: true })
   await mkdir(out + '/public', { recursive: true })
+  for (const file of ['LICENSE', 'NOTICE']) await copyFile(file, out + '/' + file)
   await copyFile('packages/ui/dist/pdfjs-LICENSE', out + '/pdfjs-LICENSE')
   for (const f of ['index.html', 'mark.svg']) await copyFile('apps/shared/' + f, out + '/public/' + f)
   for (const font of ['inter', 'vazirmatn'])

@@ -1,16 +1,45 @@
 {
   "name": "@gonja/react",
   "version": "0.1.0",
-  "type": "module",
-  "files": [
-    "dist",
-    "src"
+  "description": "React bindings for the Gonja explorer and asset picker",
+  "license": "GPL-3.0-only",
+  "author": "Gonja contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ahmz1833/gonja.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://ahmz1833.github.io/gonja/",
+  "bugs": {
+    "url": "https://github.com/ahmz1833/gonja/issues"
+  },
+  "keywords": [
+    "s3",
+    "asset-manager",
+    "minio",
+    "react",
+    "file-picker",
+    "rtl"
   ],
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "tsc -p tsconfig.json"
@@ -19,10 +48,7 @@
     "@gonja/ui": "workspace:*"
   },
   "peerDependencies": {
-    "react": ">=18"
-  },
-  "description": "React bindings for the Gonja explorer and asset picker",
-  "publishConfig": {
-    "access": "public"
+    "react": ">=18",
+    "react-dom": ">=18"
   }
 }
