@@ -53,7 +53,7 @@
   },
   "dependencies": {
     "@gonja/core": "workspace:*",
-    "lucide-preact": "^1.92.0",
+    "lucide-preact": "^1.94.0",
     "pdfjs-dist": "6.5.438",
     "preact": "^10.28.0"
   }

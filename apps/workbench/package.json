@@ -9,7 +9,7 @@
   },
   "devDependencies": {
     "@gonja/ui": "workspace:*",
-    "lucide-react": "1.92.0",
+    "lucide-react": "1.94.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
