@@ -5,11 +5,11 @@
   "dependencies": {
     "@gonja/core": "workspace:*",
     "@gonja/server": "workspace:*",
-    "@hono/node-server": "^2.1.13"
+    "@hono/node-server": "^2.2.0"
   },
   "devDependencies": {
     "@gonja/ui": "workspace:*",
-    "lucide-react": "1.92.0",
+    "lucide-react": "1.96.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
